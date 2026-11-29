@@ -61,12 +61,13 @@ fun DetalhesProjetoScreen(id: String?, navController: NavController, modifier: M
     var falhaEnvio by remember { mutableStateOf(false) }
     var reabrindo by remember { mutableStateOf(false) }
     var falhaReabrir by remember { mutableStateOf(false) }
+    var recarga by remember { mutableStateOf(0) } // SUGESTÃO DE NOME
     var encerrando by remember { mutableStateOf(false) }
     var falhaEncerrar by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     // Lê o projeto e, depois, o nome do responsável em estudantes (seção 9.3)
-    LaunchedEffect(Unit) {
+    LaunchedEffect(recarga) {
         try {
             val encontrado = ProjetoDados().buscarPorId(id)
             projeto = encontrado
@@ -122,6 +123,7 @@ fun DetalhesProjetoScreen(id: String?, navController: NavController, modifier: M
                     try {
                         ProjetoDados().reabrirProjeto(atual.id)
                         Log.d("DetalhesProjeto", "Projeto reaberto")
+                        recarga++ // lê o projeto de novo, já com o status Aberto
                     } catch (e: Exception) {
                         falhaReabrir = true
                         Log.e("DetalhesProjeto", "Erro ao reabrir o projeto", e)
