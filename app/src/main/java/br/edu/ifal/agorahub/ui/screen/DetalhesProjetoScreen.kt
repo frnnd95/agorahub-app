@@ -112,8 +112,17 @@ fun DetalhesProjetoScreen(id: String?, navController: NavController, modifier: M
             }
         },
         aoReabrir = {
-            // Incremento 1: só registra o toque; a gravação vem depois
-            Log.d("DetalhesProjeto", "Reabrir tocado")
+            val atual = projeto
+            if (atual != null) {
+                scope.launch {
+                    try {
+                        ProjetoDados().reabrirProjeto(atual.id)
+                        Log.d("DetalhesProjeto", "Projeto reaberto")
+                    } catch (e: Exception) {
+                        Log.e("DetalhesProjeto", "Erro ao reabrir o projeto", e)
+                    }
+                }
+            }
         },
         aoEditar = {
             val atual = projeto
