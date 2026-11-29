@@ -111,6 +111,10 @@ fun DetalhesProjetoScreen(id: String?, navController: NavController, modifier: M
                 }
             }
         },
+        aoReabrir = {
+            // Incremento 1: só registra o toque; a gravação vem depois
+            Log.d("DetalhesProjeto", "Reabrir tocado")
+        },
         aoEditar = {
             val atual = projeto
             if (atual != null) {
@@ -154,6 +158,7 @@ private fun DetalhesProjetoConteudo(
     enviando: Boolean,
     falhaEnvio: Boolean,
     aoConfirmar: () -> Unit,
+    aoReabrir: () -> Unit,
     aoVerMinhas: () -> Unit,
     aoEditar: () -> Unit,
     encerrando: Boolean,
@@ -289,6 +294,17 @@ private fun DetalhesProjetoConteudo(
                     Text("Editar")
                 }
             }
+            // RF27: só o responsável, Fechado e com vaga (RN31); Encerrado nunca (RN30)
+            if (seuProjeto && projeto.status == "Fechado" && projeto.vagasDisponiveis > 0) {
+                Button(
+                    onClick = aoReabrir,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                ) {
+                    Text("Reabrir")
+                }
+            }
             // RF17: só para quem não é o responsável (RN20)
             if (!seuProjeto) {
                 if (impedimento != null) {
@@ -421,6 +437,7 @@ fun DetalhesProjetoScreenPreview() {
             enviando = false,
             falhaEnvio = false,
             aoConfirmar = { },
+            aoReabrir = { },
             aoVerMinhas = { },
             aoEditar = { },
             encerrando = false,
