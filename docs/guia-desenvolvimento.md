@@ -45,6 +45,8 @@ git merge develop
 
 Se o Git avisar de conflito, ele mostra os arquivos com problema. Peça ajuda no grupo antes de resolver.
 
+Se o terminal abrir um editor pedindo a mensagem do merge, aperte **Esc**, digite `:wq` e aperte **Enter**. Para não abrir o editor, use `git merge develop --no-edit`.
+
 **Confira a acessibilidade (RNF01 a RNF06):**
 
 - [ ] Com o TalkBack ligado, cada imagem e ícone importante é lido com um nome que faz sentido. Imagens e ícones só decorativos não são lidos.
@@ -145,12 +147,12 @@ O nome muda de formato no código: `open_in_new` vira `OpenInNew`, e `campaign` 
 | Editar       | `Icons.Default.Edit`                   |
 | E-mail       | `Icons.Default.Email`                  |
 | Abrir link   | `Icons.AutoMirrored.Filled.OpenInNew`  |
-| Enviar       | `Icons.Default.Send`                   |
+| Enviar       | `Icons.AutoMirrored.Filled.Send`       |
 | Seta direita | `Icons.Default.ChevronRight`           |
 | Voltar       | `Icons.AutoMirrored.Filled.ArrowBack`  |
 | Sair         | `Icons.AutoMirrored.Filled.Logout`     |
 
-Abrir link, Voltar e Sair usam `AutoMirrored`: são setas que se espelham sozinhas em idiomas escritos da direita para a esquerda.
+Abrir link, Enviar, Voltar e Sair usam `AutoMirrored`: são ícones que se espelham sozinhos em idiomas escritos da direita para a esquerda.
 
 ### Colocar na tela
 
