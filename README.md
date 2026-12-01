@@ -6,13 +6,15 @@ Projeto acadêmico das disciplinas de Projeto Integrador e Programação para Di
 
 ## Situação atual
 
-O app abre na tela de abertura, com Entrar, Criar conta e Ver privacidade e dados. A conta usa o e-mail institucional, pelo Firebase Authentication, e a tela Entrar tem a recuperação de senha. No primeiro acesso, o estudante completa o perfil com nome, curso e de 3 a 5 interesses.
+O app abre na tela de abertura, com Entrar, Criar conta e Ver privacidade e dados. A conta usa o e-mail institucional, pelo Firebase Authentication: depois do cadastro, o estudante confirma o e-mail pelo link enviado, e a tela Entrar tem a recuperação de senha. No primeiro acesso, ele completa o perfil com nome, curso e de 3 a 5 interesses.
 
 Depois disso, a barra de navegação tem três abas:
 
 - **Mural:** oportunidades cadastradas pela equipe no Firestore (seção 11 do guia de desenvolvimento). As vencidas não aparecem, a lista é ordenada pelo prazo mais próximo e o prazo fica em vermelho quando faltam 3 dias ou menos. Tocar numa oportunidade abre os detalhes, com o link para o navegador.
-- **Projetos:** projetos abertos e com vagas, lidos do Firestore. Tocar num projeto abre os detalhes, com o responsável, as vagas e os interesses procurados; os interesses em comum com o seu perfil ficam em destaque. Por enquanto, são projetos de teste cadastrados pelo console.
-- **Perfil:** nome, curso e interesses do estudante, com as opções Editar perfil, Calendário acadêmico, Perguntas frequentes, Equipe ÁgoraHub, Privacidade e dados e Sair. Calendário, Perguntas e Equipe leem a API fake do repositório `agorahub-api`.
+- **Projetos:** Hub de Projetos com os projetos abertos e com vagas, filtro por interesse e o botão Novo projeto. Os detalhes mostram o responsável, as vagas e os interesses procurados, com os interesses em comum com o seu perfil. Neles, o estudante pede para participar, depois de um aviso sobre o compartilhamento do e-mail, e o responsável edita o título e a descrição ou encerra o projeto.
+- **Perfil:** nome, curso e interesses do estudante, com as opções Editar perfil, Solicitações recebidas (aceitar ou recusar, com motivo), Minhas solicitações, Meus projetos, Calendário acadêmico, Perguntas frequentes, Equipe ÁgoraHub, Privacidade e dados e Sair. Calendário, Perguntas e Equipe leem a API fake do repositório `agorahub-api`.
+
+Nas telas sem a barra, uma seta no topo volta para a tela anterior.
 
 ## Tecnologias
 
