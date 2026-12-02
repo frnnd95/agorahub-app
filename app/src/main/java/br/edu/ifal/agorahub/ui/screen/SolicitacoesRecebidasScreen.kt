@@ -51,8 +51,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Alignment
 
+// RF23: com o projeto, a tela abre filtrada por ele
 @Composable
-fun SolicitacoesRecebidasScreen(navController: NavController, modifier: Modifier = Modifier) {
+fun SolicitacoesRecebidasScreen(
+    navController: NavController,
+    projeto: String? = null,
+    modifier: Modifier = Modifier
+) {
     var carregando by remember { mutableStateOf(true) }
     var falhou by remember { mutableStateOf(false) }
     var solicitacoes by remember { mutableStateOf(listOf<Solicitacao>()) }
@@ -62,6 +67,7 @@ fun SolicitacoesRecebidasScreen(navController: NavController, modifier: Modifier
     var falhasEmail by remember { mutableStateOf(setOf<String>()) }
     var mensagem by remember { mutableStateOf<String?>(null) }
     var recarregar by remember { mutableStateOf(0) }
+    var filtro by remember { mutableStateOf(projeto) }
     val escopo = rememberCoroutineScope()
 
     // Roda ao abrir e de novo sempre que "recarregar" muda
@@ -134,6 +140,8 @@ fun SolicitacoesRecebidasScreen(navController: NavController, modifier: Modifier
             }
         },
         aoRecusar = { id -> navController.navigate("recusar/$id") },
+        filtro = filtro,
+        aoLimparFiltro = { filtro = null },
         modifier = modifier
     )
 }
@@ -158,8 +166,16 @@ private fun SolicitacoesRecebidasConteudo(
     mensagem: String?,
     aoAceitar: (Solicitacao) -> Unit,
     aoRecusar: (String) -> Unit,
+    filtro: String?,
+    aoLimparFiltro: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // RF23: com filtro, só as solicitações daquele projeto, sem nova leitura
+    val visiveis = if (filtro == null) {
+        solicitacoes
+    } else {
+        solicitacoes.filter { it.projeto == filtro }
+    }
     Column(modifier = modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier.weight(1f),
@@ -172,6 +188,22 @@ private fun SolicitacoesRecebidasConteudo(
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.semantics { heading() }
                 )
+            }
+            if (filtro != null && !carregando && !falhou) {
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = "Projeto: ${titulos[filtro] ?: "não encontrado"}",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        OutlinedButton(
+                            onClick = aoLimparFiltro,
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        ) {
+                            Text("Limpar filtro")
+                        }
+                    }
+                }
             }
             if (carregando) {
                 item {
@@ -188,16 +220,20 @@ private fun SolicitacoesRecebidasConteudo(
                         color = MaterialTheme.colorScheme.error
                     )
                 }
-            } else if (solicitacoes.isEmpty()) {
+            } else if (visiveis.isEmpty()) {
                 item {
                     Text(
-                        text = "Você ainda não recebeu solicitações.",
+                        text = if (filtro == null) {
+                            "Você ainda não recebeu solicitações."
+                        } else {
+                            "Este projeto ainda não recebeu solicitações."
+                        },
                         style = MaterialTheme.typography.bodyLarge
                     )
                 }
             } else {
                 for ((status, tituloGrupo) in grupos) {
-                    val doGrupo = solicitacoes.filter { it.status == status }
+                    val doGrupo = visiveis.filter { it.status == status }
                     if (doGrupo.isNotEmpty()) {
                         item(key = status) {
                             Text(
@@ -375,7 +411,9 @@ fun SolicitacoesRecebidasScreenPreview() {
             falhasEmail = setOf(),
             mensagem = null,
             aoAceitar = {},
-            aoRecusar = {}
+            aoRecusar = {},
+            filtro = null,
+            aoLimparFiltro = {}
         )
     }
 }

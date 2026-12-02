@@ -134,6 +134,10 @@ class MainActivity : ComponentActivity() {
                         }
                         composable("perfil") { PerfilScreen(navController) }
                         composable("solicitacoes-recebidas") { SolicitacoesRecebidasScreen(navController) }
+                        // RF23: as mesmas Solicitações recebidas, filtradas por um projeto
+                        composable("solicitacoes-recebidas/{projeto}") { backStackEntry ->
+                            SolicitacoesRecebidasScreen(navController, backStackEntry.arguments?.getString("projeto"))
+                        }
                         composable("minhas-solicitacoes") { MinhasSolicitacoesScreen() }
                         composable("recusar/{id}") { backStackEntry ->
                             RecusarSolicitacaoScreen(backStackEntry.arguments?.getString("id"), navController)

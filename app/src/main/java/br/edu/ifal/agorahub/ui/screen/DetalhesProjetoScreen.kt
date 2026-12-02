@@ -118,6 +118,12 @@ fun DetalhesProjetoScreen(id: String?, navController: NavController, modifier: M
             }
         },
         aoVerMinhas = { navController.navigate("minhas-solicitacoes") },
+        aoVerSolicitacoes = {
+            val atual = projeto
+            if (atual != null) {
+                navController.navigate("solicitacoes-recebidas/${atual.id}")
+            }
+        },
         encerrando = encerrando,
         falhaEncerrar = falhaEncerrar,
         aoEncerrar = {
@@ -155,6 +161,7 @@ private fun DetalhesProjetoConteudo(
     falhaEnvio: Boolean,
     aoConfirmar: () -> Unit,
     aoVerMinhas: () -> Unit,
+    aoVerSolicitacoes: () -> Unit,
     aoEditar: () -> Unit,
     encerrando: Boolean,
     falhaEncerrar: Boolean,
@@ -287,6 +294,17 @@ private fun DetalhesProjetoConteudo(
                         .heightIn(min = 48.dp)
                 ) {
                     Text("Editar")
+                }
+            }
+            // RF23: só o responsável vê as solicitações do próprio projeto
+            if (seuProjeto) {
+                OutlinedButton(
+                    onClick = aoVerSolicitacoes,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                ) {
+                    Text("Ver solicitações")
                 }
             }
             // RF17: só para quem não é o responsável (RN20)
@@ -422,6 +440,7 @@ fun DetalhesProjetoScreenPreview() {
             falhaEnvio = false,
             aoConfirmar = { },
             aoVerMinhas = { },
+            aoVerSolicitacoes = { },
             aoEditar = { },
             encerrando = false,
             falhaEncerrar = false,
