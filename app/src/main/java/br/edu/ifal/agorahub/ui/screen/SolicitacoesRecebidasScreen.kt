@@ -44,6 +44,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Alignment
 
 @Composable
 fun SolicitacoesRecebidasScreen(navController: NavController, modifier: Modifier = Modifier) {
@@ -52,6 +58,8 @@ fun SolicitacoesRecebidasScreen(navController: NavController, modifier: Modifier
     var solicitacoes by remember { mutableStateOf(listOf<Solicitacao>()) }
     var perfis by remember { mutableStateOf(mapOf<String, Perfil>()) }
     var titulos by remember { mutableStateOf(mapOf<String, String>()) }
+    var emails by remember { mutableStateOf(mapOf<String, String>()) }
+    var falhasEmail by remember { mutableStateOf(setOf<String>()) }
     var mensagem by remember { mutableStateOf<String?>(null) }
     var recarregar by remember { mutableStateOf(0) }
     val escopo = rememberCoroutineScope()
@@ -74,6 +82,22 @@ fun SolicitacoesRecebidasScreen(navController: NavController, modifier: Modifier
                     titulosEncontrados[id] = projeto.titulo
                 }
             }
+            // RF23: só as Aceitas têm o e-mail liberado pela regra (RN05)
+            val emailsEncontrados = mutableMapOf<String, String>()
+            val falhas = mutableSetOf<String>()
+            for (solicitacao in lista.filter { it.status == "Aceita" }) {
+                try {
+                    val email = SolicitacaoDados().buscarEmail(solicitacao.id)
+                    if (email != null) {
+                        emailsEncontrados[solicitacao.id] = email
+                    }
+                } catch (e: Exception) {
+                    Log.e("SolicitacoesRecebidas", "Erro ao ler o e-mail", e)
+                    falhas.add(solicitacao.id)
+                }
+            }
+            emails = emailsEncontrados
+            falhasEmail = falhas
             perfis = perfisEncontrados
             titulos = titulosEncontrados
             solicitacoes = lista
@@ -84,7 +108,7 @@ fun SolicitacoesRecebidasScreen(navController: NavController, modifier: Modifier
         carregando = false
     }
     SolicitacoesRecebidasConteudo(
-        carregando, falhou, solicitacoes, perfis, titulos, mensagem,
+        carregando, falhou, solicitacoes, perfis, titulos, emails, falhasEmail, mensagem,
         aoAceitar = { solicitacao ->
             escopo.launch {
                 try {
@@ -129,6 +153,8 @@ private fun SolicitacoesRecebidasConteudo(
     solicitacoes: List<Solicitacao>,
     perfis: Map<String, Perfil>,
     titulos: Map<String, String>,
+    emails: Map<String, String>,
+    falhasEmail: Set<String>,
     mensagem: String?,
     aoAceitar: (Solicitacao) -> Unit,
     aoRecusar: (String) -> Unit,
@@ -184,10 +210,21 @@ private fun SolicitacoesRecebidasConteudo(
                             )
                         }
                         items(doGrupo, key = { it.id }) { solicitacao ->
+                            // RN05: só as Aceitas mostram o e-mail
+                            val email = if (solicitacao.status == "Aceita") emails[solicitacao.id] else null
+                            val avisoEmail = when {
+                                solicitacao.status != "Aceita" -> null
+                                solicitacao.id in falhasEmail -> "Não foi possível carregar o e-mail. Confira a conexão com a internet."
+                                email == null -> "E-mail indisponível."
+                                else -> null
+                            }
                             ItemSolicitacao(
                                 solicitacao = solicitacao,
                                 perfil = perfis[solicitacao.solicitante],
                                 tituloProjeto = titulos[solicitacao.projeto],
+                                email = email,
+                                avisoEmail = avisoEmail,
+                                falhaEmail = solicitacao.id in falhasEmail,
                                 aoAceitar = { aoAceitar(solicitacao) },
                                 aoRecusar = { aoRecusar(solicitacao.id) }
                             )
@@ -213,6 +250,9 @@ private fun ItemSolicitacao(
     solicitacao: Solicitacao,
     perfil: Perfil?,
     tituloProjeto: String?,
+    email: String?,
+    avisoEmail: String?,
+    falhaEmail: Boolean,
     aoAceitar: () -> Unit,
     aoRecusar: () -> Unit
 ) {
@@ -244,17 +284,20 @@ private fun ItemSolicitacao(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             if (perfil != null) {
-                // O mesmo cartão da prévia do Completar perfil (RN05)
+                // O mesmo cartão da prévia do Completar perfil (RN05), com o e-mail no fim
                 CartaoPerfil(
                     nome = perfil.nome,
                     curso = perfil.curso,
                     interesses = perfil.interesses
-                )
+                ) {
+                    EmailDoMembro(email, avisoEmail, falhaEmail)
+                }
             } else {
                 Text(
                     text = "Estudante sem perfil",
                     style = MaterialTheme.typography.bodyLarge
                 )
+                EmailDoMembro(email, avisoEmail, falhaEmail)
             }
         }
         // RF21 e RF22: só a Pendente pode ser aceita ou recusada (RN24)
@@ -282,6 +325,41 @@ private fun ItemSolicitacao(
     }
 }
 
+// RF23: o e-mail do membro, ou o aviso quando não há e-mail
+@Composable
+private fun EmailDoMembro(email: String?, avisoEmail: String?, falhaEmail: Boolean) {
+    if (email != null) {
+        Surface(
+            color = MaterialTheme.colorScheme.tertiaryContainer,
+            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier.padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                // O ícone informa o que é o texto: o TalkBack lê "E-mail"
+                Icon(Icons.Default.Email, contentDescription = "E-mail")
+                Text(
+                    text = email,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    }
+    if (avisoEmail != null) {
+        Text(
+            text = avisoEmail,
+            style = MaterialTheme.typography.bodyLarge,
+            // Falha em vermelho; "E-mail indisponível." na cor normal
+            color = if (falhaEmail) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+        )
+    }
+}
+
 @Preview(showBackground = true)
 @Composable
 fun SolicitacoesRecebidasScreenPreview() {
@@ -292,6 +370,9 @@ fun SolicitacoesRecebidasScreenPreview() {
             solicitacoes = solicitacoesExemplo,
             perfis = solicitantesExemplo,
             titulos = projetosExemplo.associate { it.id to it.titulo },
+            // Dados de teste: e-mail da solicitação Aceita do exemplo
+            emails = mapOf("2" to "bruno.teste@exemplo.com"),
+            falhasEmail = setOf(),
             mensagem = null,
             aoAceitar = {},
             aoRecusar = {}

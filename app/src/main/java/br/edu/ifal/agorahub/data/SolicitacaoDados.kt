@@ -115,6 +115,17 @@ class SolicitacaoDados {
             .sortedByDescending { it.criadaEm }
     }
 
+    // RF23: o e-mail de quem tem a solicitação Aceita (D23)
+    // Devolve null se o documento não existir
+    suspend fun buscarEmail(id: String): String? {
+        val doc = FirebaseFirestore.getInstance()
+            .collection("emails")
+            .document(id)
+            .get()
+            .await()
+        return doc.getString("email")
+    }
+
     private fun converter(doc: DocumentSnapshot): Solicitacao? {
         return Solicitacao(
             id = doc.id,
