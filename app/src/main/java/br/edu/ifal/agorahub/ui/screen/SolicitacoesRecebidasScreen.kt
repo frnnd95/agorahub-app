@@ -50,6 +50,8 @@ import androidx.compose.material.icons.filled.Email
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalUriHandler
+
 
 // RF23: com o projeto, a tela abre filtrada por ele
 @Composable
@@ -326,14 +328,14 @@ private fun ItemSolicitacao(
                     curso = perfil.curso,
                     interesses = perfil.interesses
                 ) {
-                    EmailDoMembro(email, avisoEmail, falhaEmail)
+                    EmailDoMembro(perfil.nome, email, avisoEmail, falhaEmail)
                 }
             } else {
                 Text(
                     text = "Estudante sem perfil",
                     style = MaterialTheme.typography.bodyLarge
                 )
-                EmailDoMembro(email, avisoEmail, falhaEmail)
+                EmailDoMembro("estudante sem perfil", email, avisoEmail, falhaEmail)
             }
         }
         // RF21 e RF22: só a Pendente pode ser aceita ou recusada (RN24)
@@ -363,7 +365,10 @@ private fun ItemSolicitacao(
 
 // RF23: o e-mail do membro, ou o aviso quando não há e-mail
 @Composable
-private fun EmailDoMembro(email: String?, avisoEmail: String?, falhaEmail: Boolean) {
+private fun EmailDoMembro(nome: String, email: String?, avisoEmail: String?, falhaEmail: Boolean) {
+    // O mesmo recurso do "Abrir no navegador" (RF12): entrega o link ao Android
+    val uriHandler = LocalUriHandler.current
+    var semApp by remember { mutableStateOf(false) }
     if (email != null) {
         Surface(
             color = MaterialTheme.colorScheme.tertiaryContainer,
@@ -384,6 +389,31 @@ private fun EmailDoMembro(email: String?, avisoEmail: String?, falhaEmail: Boole
                     fontWeight = FontWeight.Bold
                 )
             }
+        }
+        // #106: abre o app de e-mail com o endereço do membro no "Para"
+        OutlinedButton(
+            onClick = {
+                try {
+                    uriHandler.openUri("mailto:$email")
+                    semApp = false
+                } catch (e: Exception) {
+                    semApp = true
+                    Log.e("SolicitacoesRecebidas", "Nenhum app abriu o mailto", e)
+                }
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .semantics { contentDescription = "Enviar e-mail para $nome" }
+        ) {
+            Text("Enviar e-mail")
+        }
+        if (semApp) {
+            Text(
+                text = "Nenhum app de e-mail encontrado no celular.",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.error
+            )
         }
     }
     if (avisoEmail != null) {
