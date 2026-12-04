@@ -4,6 +4,6 @@ import br.edu.ifal.agorahub.domain.Integrante
 
 class EquipeDados {
     suspend fun listarIntegrantes(): List<Integrante> {
-        return RetrofitHelper().equipeApi.listarIntegrantes()
+        return RetrofitHelper.equipeApi.listarIntegrantes()
     }
 }
