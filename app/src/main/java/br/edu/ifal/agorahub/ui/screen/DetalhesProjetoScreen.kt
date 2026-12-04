@@ -59,6 +59,8 @@ fun DetalhesProjetoScreen(id: String?, navController: NavController, modifier: M
     var impedimento by remember { mutableStateOf<String?>(null) }
     var enviando by remember { mutableStateOf(false) }
     var falhaEnvio by remember { mutableStateOf(false) }
+    var reabrindo by remember { mutableStateOf(false) }
+    var falhaReabrir by remember { mutableStateOf(false) }
     var encerrando by remember { mutableStateOf(false) }
     var falhaEncerrar by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -93,7 +95,7 @@ fun DetalhesProjetoScreen(id: String?, navController: NavController, modifier: M
     }
     DetalhesProjetoConteudo(
         carregando, falhou, projeto, nomeResponsavel, seuProjeto, meusInteresses, impedimento,
-        enviando, falhaEnvio,
+        enviando, falhaEnvio, reabrindo, falhaReabrir,
         aoConfirmar = {
             val atual = projeto
             if (atual != null) {
@@ -108,6 +110,25 @@ fun DetalhesProjetoScreen(id: String?, navController: NavController, modifier: M
                         Log.e("DetalhesProjeto", "Erro ao enviar a solicitação", e)
                     }
                     enviando = false
+                }
+            }
+        },
+        aoReabrir = {
+            val atual = projeto
+            if (atual != null) {
+                scope.launch {
+                    reabrindo = true
+                    falhaReabrir = false
+                    try {
+                        ProjetoDados().reabrirProjeto(atual.id)
+                        Log.d("DetalhesProjeto", "Projeto reaberto")
+                        // Recarrega os detalhes: com o status Aberto, o botão Reabrir some
+                        projeto = ProjetoDados().buscarPorId(atual.id)
+                    } catch (e: Exception) {
+                        falhaReabrir = true
+                        Log.e("DetalhesProjeto", "Erro ao reabrir o projeto", e)
+                    }
+                    reabrindo = false
                 }
             }
         },
@@ -153,7 +174,10 @@ private fun DetalhesProjetoConteudo(
     impedimento: String?,
     enviando: Boolean,
     falhaEnvio: Boolean,
+    reabrindo: Boolean,
+    falhaReabrir: Boolean,
     aoConfirmar: () -> Unit,
+    aoReabrir: () -> Unit,
     aoVerMinhas: () -> Unit,
     aoEditar: () -> Unit,
     encerrando: Boolean,
@@ -289,6 +313,24 @@ private fun DetalhesProjetoConteudo(
                     Text("Editar")
                 }
             }
+            // RF27: só o responsável, Fechado e com vaga (RN31); Encerrado nunca (RN30)
+            if (seuProjeto && projeto.status == "Fechado" && projeto.vagasDisponiveis > 0) {
+                if (falhaReabrir) {
+                    Text(
+                        text = "Não foi possível reabrir o projeto. Confira a internet e tente de novo.",
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+                Button(
+                    onClick = aoReabrir,
+                    enabled = !reabrindo,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                ) {
+                    Text("Reabrir")
+                }
+            }
             // RF17: só para quem não é o responsável (RN20)
             if (!seuProjeto) {
                 if (impedimento != null) {
@@ -420,7 +462,10 @@ fun DetalhesProjetoScreenPreview() {
             impedimento = null,
             enviando = false,
             falhaEnvio = false,
+            reabrindo = false,
+            falhaReabrir = false,
             aoConfirmar = { },
+            aoReabrir = { },
             aoVerMinhas = { },
             aoEditar = { },
             encerrando = false,
