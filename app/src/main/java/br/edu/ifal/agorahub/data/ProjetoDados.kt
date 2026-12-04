@@ -109,6 +109,15 @@ class ProjetoDados {
         lote.commit().await()
     }
 
+    // RF27: o projeto Fechado volta para Aberto (RN31)
+    suspend fun reabrirProjeto(id: String) {
+        FirebaseFirestore.getInstance()
+            .collection("projetos")
+            .document(id)
+            .update("status", "Aberto")
+            .await()
+    }
+
     // Documento do Firestore para Projeto (seção 9.3)
     private fun converter(doc: DocumentSnapshot): Projeto? {
         val vagas = doc.getLong("vagas") ?: return null
