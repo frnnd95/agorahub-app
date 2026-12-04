@@ -30,7 +30,8 @@ fun CartaoPerfil(
     nome: String,
     curso: String,
     interesses: List<String>,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    complemento: @Composable () -> Unit = {}
 ) {
     val partes = nome.trim().split(" ").filter { it != "" }
     val iniciais = if (partes.size > 1) {
@@ -101,6 +102,7 @@ fun CartaoPerfil(
                     }
                 }
             }
+            complemento()
         }
     }
 }

@@ -44,16 +44,32 @@ import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalUriHandler
 
+
+// RF23: com o projeto, a tela abre filtrada por ele
 @Composable
-fun SolicitacoesRecebidasScreen(navController: NavController, modifier: Modifier = Modifier) {
+fun SolicitacoesRecebidasScreen(
+    navController: NavController,
+    projeto: String? = null,
+    modifier: Modifier = Modifier
+) {
     var carregando by remember { mutableStateOf(true) }
     var falhou by remember { mutableStateOf(false) }
     var solicitacoes by remember { mutableStateOf(listOf<Solicitacao>()) }
     var perfis by remember { mutableStateOf(mapOf<String, Perfil>()) }
     var titulos by remember { mutableStateOf(mapOf<String, String>()) }
+    var emails by remember { mutableStateOf(mapOf<String, String>()) }
+    var falhasEmail by remember { mutableStateOf(setOf<String>()) }
     var mensagem by remember { mutableStateOf<String?>(null) }
     var recarregar by remember { mutableStateOf(0) }
+    var filtro by remember { mutableStateOf(projeto) }
     val escopo = rememberCoroutineScope()
 
     // Roda ao abrir e de novo sempre que "recarregar" muda
@@ -74,6 +90,22 @@ fun SolicitacoesRecebidasScreen(navController: NavController, modifier: Modifier
                     titulosEncontrados[id] = projeto.titulo
                 }
             }
+            // RF23: só as Aceitas têm o e-mail liberado pela regra (RN05)
+            val emailsEncontrados = mutableMapOf<String, String>()
+            val falhas = mutableSetOf<String>()
+            for (solicitacao in lista.filter { it.status == "Aceita" }) {
+                try {
+                    val email = SolicitacaoDados().buscarEmail(solicitacao.id)
+                    if (email != null) {
+                        emailsEncontrados[solicitacao.id] = email
+                    }
+                } catch (e: Exception) {
+                    Log.e("SolicitacoesRecebidas", "Erro ao ler o e-mail", e)
+                    falhas.add(solicitacao.id)
+                }
+            }
+            emails = emailsEncontrados
+            falhasEmail = falhas
             perfis = perfisEncontrados
             titulos = titulosEncontrados
             solicitacoes = lista
@@ -84,7 +116,7 @@ fun SolicitacoesRecebidasScreen(navController: NavController, modifier: Modifier
         carregando = false
     }
     SolicitacoesRecebidasConteudo(
-        carregando, falhou, solicitacoes, perfis, titulos, mensagem,
+        carregando, falhou, solicitacoes, perfis, titulos, emails, falhasEmail, mensagem,
         aoAceitar = { solicitacao ->
             escopo.launch {
                 try {
@@ -110,6 +142,8 @@ fun SolicitacoesRecebidasScreen(navController: NavController, modifier: Modifier
             }
         },
         aoRecusar = { id -> navController.navigate("recusar/$id") },
+        filtro = filtro,
+        aoLimparFiltro = { filtro = null },
         modifier = modifier
     )
 }
@@ -129,11 +163,21 @@ private fun SolicitacoesRecebidasConteudo(
     solicitacoes: List<Solicitacao>,
     perfis: Map<String, Perfil>,
     titulos: Map<String, String>,
+    emails: Map<String, String>,
+    falhasEmail: Set<String>,
     mensagem: String?,
     aoAceitar: (Solicitacao) -> Unit,
     aoRecusar: (String) -> Unit,
+    filtro: String?,
+    aoLimparFiltro: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // RF23: com filtro, só as solicitações daquele projeto, sem nova leitura
+    val visiveis = if (filtro == null) {
+        solicitacoes
+    } else {
+        solicitacoes.filter { it.projeto == filtro }
+    }
     Column(modifier = modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier.weight(1f),
@@ -146,6 +190,22 @@ private fun SolicitacoesRecebidasConteudo(
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.semantics { heading() }
                 )
+            }
+            if (filtro != null && !carregando && !falhou) {
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = "Projeto: ${titulos[filtro] ?: "não encontrado"}",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        OutlinedButton(
+                            onClick = aoLimparFiltro,
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        ) {
+                            Text("Limpar filtro")
+                        }
+                    }
+                }
             }
             if (carregando) {
                 item {
@@ -162,16 +222,20 @@ private fun SolicitacoesRecebidasConteudo(
                         color = MaterialTheme.colorScheme.error
                     )
                 }
-            } else if (solicitacoes.isEmpty()) {
+            } else if (visiveis.isEmpty()) {
                 item {
                     Text(
-                        text = "Você ainda não recebeu solicitações.",
+                        text = if (filtro == null) {
+                            "Você ainda não recebeu solicitações."
+                        } else {
+                            "Este projeto ainda não recebeu solicitações."
+                        },
                         style = MaterialTheme.typography.bodyLarge
                     )
                 }
             } else {
                 for ((status, tituloGrupo) in grupos) {
-                    val doGrupo = solicitacoes.filter { it.status == status }
+                    val doGrupo = visiveis.filter { it.status == status }
                     if (doGrupo.isNotEmpty()) {
                         item(key = status) {
                             Text(
@@ -184,10 +248,21 @@ private fun SolicitacoesRecebidasConteudo(
                             )
                         }
                         items(doGrupo, key = { it.id }) { solicitacao ->
+                            // RN05: só as Aceitas mostram o e-mail
+                            val email = if (solicitacao.status == "Aceita") emails[solicitacao.id] else null
+                            val avisoEmail = when {
+                                solicitacao.status != "Aceita" -> null
+                                solicitacao.id in falhasEmail -> "Não foi possível carregar o e-mail. Confira a conexão com a internet."
+                                email == null -> "E-mail indisponível."
+                                else -> null
+                            }
                             ItemSolicitacao(
                                 solicitacao = solicitacao,
                                 perfil = perfis[solicitacao.solicitante],
                                 tituloProjeto = titulos[solicitacao.projeto],
+                                email = email,
+                                avisoEmail = avisoEmail,
+                                falhaEmail = solicitacao.id in falhasEmail,
                                 aoAceitar = { aoAceitar(solicitacao) },
                                 aoRecusar = { aoRecusar(solicitacao.id) }
                             )
@@ -213,6 +288,9 @@ private fun ItemSolicitacao(
     solicitacao: Solicitacao,
     perfil: Perfil?,
     tituloProjeto: String?,
+    email: String?,
+    avisoEmail: String?,
+    falhaEmail: Boolean,
     aoAceitar: () -> Unit,
     aoRecusar: () -> Unit
 ) {
@@ -244,17 +322,20 @@ private fun ItemSolicitacao(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             if (perfil != null) {
-                // O mesmo cartão da prévia do Completar perfil (RN05)
+                // O mesmo cartão da prévia do Completar perfil (RN05), com o e-mail no fim
                 CartaoPerfil(
                     nome = perfil.nome,
                     curso = perfil.curso,
                     interesses = perfil.interesses
-                )
+                ) {
+                    EmailDoMembro(perfil.nome, email, avisoEmail, falhaEmail)
+                }
             } else {
                 Text(
                     text = "Estudante sem perfil",
                     style = MaterialTheme.typography.bodyLarge
                 )
+                EmailDoMembro("estudante sem perfil", email, avisoEmail, falhaEmail)
             }
         }
         // RF21 e RF22: só a Pendente pode ser aceita ou recusada (RN24)
@@ -282,6 +363,69 @@ private fun ItemSolicitacao(
     }
 }
 
+// RF23: o e-mail do membro, ou o aviso quando não há e-mail
+@Composable
+private fun EmailDoMembro(nome: String, email: String?, avisoEmail: String?, falhaEmail: Boolean) {
+    // O mesmo recurso do "Abrir no navegador" (RF12): entrega o link ao Android
+    val uriHandler = LocalUriHandler.current
+    var semApp by remember { mutableStateOf(false) }
+    if (email != null) {
+        Surface(
+            color = MaterialTheme.colorScheme.tertiaryContainer,
+            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier.padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                // O ícone informa o que é o texto: o TalkBack lê "E-mail"
+                Icon(Icons.Default.Email, contentDescription = "E-mail")
+                Text(
+                    text = email,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+        // #106: abre o app de e-mail com o endereço do membro no "Para"
+        OutlinedButton(
+            onClick = {
+                try {
+                    uriHandler.openUri("mailto:$email")
+                    semApp = false
+                } catch (e: Exception) {
+                    semApp = true
+                    Log.e("SolicitacoesRecebidas", "Nenhum app abriu o mailto", e)
+                }
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .semantics { contentDescription = "Enviar e-mail para $nome" }
+        ) {
+            Text("Enviar e-mail")
+        }
+        if (semApp) {
+            Text(
+                text = "Nenhum app de e-mail encontrado no celular.",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
+    }
+    if (avisoEmail != null) {
+        Text(
+            text = avisoEmail,
+            style = MaterialTheme.typography.bodyLarge,
+            // Falha em vermelho; "E-mail indisponível." na cor normal
+            color = if (falhaEmail) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+        )
+    }
+}
+
 @Preview(showBackground = true)
 @Composable
 fun SolicitacoesRecebidasScreenPreview() {
@@ -292,9 +436,14 @@ fun SolicitacoesRecebidasScreenPreview() {
             solicitacoes = solicitacoesExemplo,
             perfis = solicitantesExemplo,
             titulos = projetosExemplo.associate { it.id to it.titulo },
+            // Dados de teste: e-mail da solicitação Aceita do exemplo
+            emails = mapOf("2" to "bruno.teste@exemplo.com"),
+            falhasEmail = setOf(),
             mensagem = null,
             aoAceitar = {},
-            aoRecusar = {}
+            aoRecusar = {},
+            filtro = null,
+            aoLimparFiltro = {}
         )
     }
 }
