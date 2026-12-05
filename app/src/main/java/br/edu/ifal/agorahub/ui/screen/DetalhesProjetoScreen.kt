@@ -49,7 +49,11 @@ import java.time.format.DateTimeFormatter
 private val formatoData = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
 @Composable
-fun DetalhesProjetoScreen(id: String?, navController: NavController, modifier: Modifier = Modifier) {
+fun DetalhesProjetoScreen(
+    id: String?,
+    navController: NavController,
+    modifier: Modifier = Modifier
+) {
     var carregando by remember { mutableStateOf(true) }
     var falhou by remember { mutableStateOf(false) }
     var projeto by remember { mutableStateOf<Projeto?>(null) }
@@ -63,6 +67,7 @@ fun DetalhesProjetoScreen(id: String?, navController: NavController, modifier: M
     var falhaReabrir by remember { mutableStateOf(false) }
     var encerrando by remember { mutableStateOf(false) }
     var falhaEncerrar by remember { mutableStateOf(false) }
+    var encerradoSemReleitura by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     // Lê o projeto e, depois, o nome do responsável em estudantes (seção 9.3)
@@ -141,19 +146,31 @@ fun DetalhesProjetoScreen(id: String?, navController: NavController, modifier: M
         aoVerMinhas = { navController.navigate("minhas-solicitacoes") },
         encerrando = encerrando,
         falhaEncerrar = falhaEncerrar,
+        encerradoSemReleitura = encerradoSemReleitura,
         aoEncerrar = {
             val atual = projeto
             if (atual != null) {
                 scope.launch {
                     encerrando = true
                     falhaEncerrar = false
+                    encerradoSemReleitura = false
+                    var encerrou = false
                     try {
                         ProjetoDados().encerrar(atual.id)
-                        // Recarrega os detalhes: com o status novo, o botão Encerrar some
-                        projeto = ProjetoDados().buscarPorId(atual.id)
+                        encerrou = true
                     } catch (e: Exception) {
                         falhaEncerrar = true
                         Log.e("DetalhesProjeto", "Erro ao encerrar o projeto", e)
+                    }
+                    // #130: a releitura tem o próprio try; a falha dela não é falha do Encerrar
+                    if (encerrou) {
+                        try {
+                            // Recarrega os detalhes: com o status novo, o botão Encerrar some
+                            projeto = ProjetoDados().buscarPorId(atual.id)
+                        } catch (e: Exception) {
+                            encerradoSemReleitura = true
+                            Log.e("DetalhesProjeto", "Projeto encerrado, mas a releitura falhou", e)
+                        }
                     }
                     encerrando = false
                 }
@@ -182,6 +199,7 @@ private fun DetalhesProjetoConteudo(
     aoEditar: () -> Unit,
     encerrando: Boolean,
     falhaEncerrar: Boolean,
+    encerradoSemReleitura: Boolean,
     aoEncerrar: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -411,37 +429,47 @@ private fun DetalhesProjetoConteudo(
             }
             // RF26: só o responsável, só com o projeto Aberto ou Fechado (RN30)
             if (seuProjeto && (projeto.status == "Aberto" || projeto.status == "Fechado")) {
-                if (falhaEncerrar) {
+                if (encerradoSemReleitura) {
+                    // #130: gravou, mas não releu; o aviso fica no lugar da falha e do botão
                     Text(
-                        text = "Não foi possível encerrar o projeto. Confira a internet e tente de novo.",
-                        color = MaterialTheme.colorScheme.error
+                        text = "Projeto encerrado. Volte e abra de novo para ver a situação atual.",
+                        style = MaterialTheme.typography.bodyLarge
                     )
-                }
-                OutlinedButton(
-                    onClick = { mostrarEncerrar = true },
-                    enabled = !encerrando,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                ) {
-                    Text("Encerrar")
-                }
-                if (mostrarEncerrar) {
-                    AlertDialog(
-                        onDismissRequest = { mostrarEncerrar = false },
-                        text = {
-                            Text("Encerrar este projeto? As solicitações pendentes serão recusadas, e ele não poderá ser reaberto.")
-                        },
-                        confirmButton = {
-                            TextButton(onClick = {
-                                mostrarEncerrar = false
-                                aoEncerrar()
-                            }) { Text("Encerrar") }
-                        },
-                        dismissButton = {
-                            TextButton(onClick = { mostrarEncerrar = false }) { Text("Cancelar") }
-                        }
-                    )
+                } else {
+                    if (falhaEncerrar) {
+                        Text(
+                            text = "Não foi possível encerrar o projeto. Confira a internet e tente de novo.",
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = { mostrarEncerrar = true },
+                        enabled = !encerrando,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                    ) {
+                        Text("Encerrar")
+                    }
+                    if (mostrarEncerrar) {
+                        AlertDialog(
+                            onDismissRequest = { mostrarEncerrar = false },
+                            text = {
+                                Text("Encerrar este projeto? As solicitações pendentes serão recusadas, e ele não poderá ser reaberto.")
+                            },
+                            confirmButton = {
+                                TextButton(onClick = {
+                                    mostrarEncerrar = false
+                                    aoEncerrar()
+                                }) { Text("Encerrar") }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = {
+                                    mostrarEncerrar = false
+                                }) { Text("Cancelar") }
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -470,6 +498,7 @@ fun DetalhesProjetoScreenPreview() {
             aoEditar = { },
             encerrando = false,
             falhaEncerrar = false,
+            encerradoSemReleitura = false,
             aoEncerrar = { }
         )
     }
