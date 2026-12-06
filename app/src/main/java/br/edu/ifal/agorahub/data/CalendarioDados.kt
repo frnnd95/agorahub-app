@@ -4,6 +4,6 @@ import br.edu.ifal.agorahub.domain.EventoCalendario
 
 class CalendarioDados {
     suspend fun listarEventos(): List<EventoCalendario> {
-        return RetrofitHelper().calendarioApi.listarEventos()
+        return RetrofitHelper.calendarioApi.listarEventos()
     }
 }
