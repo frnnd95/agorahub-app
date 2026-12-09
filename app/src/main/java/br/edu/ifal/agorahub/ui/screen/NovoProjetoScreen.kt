@@ -144,14 +144,11 @@ fun NovoProjetoScreen(
                 val tituloLimpo = titulo.trim()
                 val descricaoLimpa = descricao.trim()
                 val numeroVagas = vagas.trim().toIntOrNull()
-                erroTitulo = if (tituloLimpo == "") "Preencha este campo."
-                else if (editar && tituloLimpo.length < 5) "O título precisa ter pelo menos 5 caracteres."
-                else if (tituloLimpo.length > 80) "O título pode ter no máximo 80 caracteres."
-                else ""
-                erroDescricao = if (descricaoLimpa == "") "Preencha este campo."
-                else if (editar && descricaoLimpa.length < 20) "A descrição precisa ter pelo menos 20 caracteres."
-                else if (descricaoLimpa.length > 1000) "A descrição pode ter no máximo 1000 caracteres."
-                else ""
+                // RN16: tamanho contado depois do trim, igual em criar e editar
+                erroTitulo = if (tituloLimpo.length < 5 || tituloLimpo.length > 80)
+                    "O título precisa ter de 5 a 80 caracteres." else ""
+                erroDescricao = if (descricaoLimpa.length < 20 || descricaoLimpa.length > 1000)
+                    "A descrição precisa ter de 20 a 1000 caracteres." else ""
                 // RF25: no modo editar, vagas e interesses não são conferidos
                 erroVagas = if (!editar && (numeroVagas == null || numeroVagas < 1 || numeroVagas > 10))
                     "Informe um número de 1 a 10." else ""
