@@ -24,7 +24,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import br.edu.ifal.agorahub.data.CalendarioDados
+import br.edu.ifal.agorahub.data.CalendarioFirestoreDataSource
+import br.edu.ifal.agorahub.data.CalendarioRepository
+import br.edu.ifal.agorahub.data.RetrofitHelper
 import br.edu.ifal.agorahub.domain.EventoCalendario
 import br.edu.ifal.agorahub.ui.theme.AgoraHubTheme
 
@@ -34,7 +36,11 @@ fun CalendarioScreen(modifier: Modifier = Modifier) {
     var eventos by remember { mutableStateOf<List<EventoCalendario>?>(null) }
     LaunchedEffect(Unit) {
         try {
-            eventos = CalendarioDados().listarEventos()
+            eventos = CalendarioRepository(
+                RetrofitHelper.calendarioApi,
+                CalendarioFirestoreDataSource()
+            ).listarEventos()
+
         } catch (e: Exception) {
             Log.e("CarregamentoCalendario", "Erro ao carregar o calendário", e)
         }
