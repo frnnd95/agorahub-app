@@ -52,6 +52,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.lifecycle.viewmodel.compose.viewModel
+import br.edu.ifal.agorahub.data.CalendarioFirestoreDataSource
+import br.edu.ifal.agorahub.data.CalendarioRepository
+import br.edu.ifal.agorahub.data.RetrofitHelper
+import br.edu.ifal.agorahub.ui.screen.CalendarioViewModel
+import br.edu.ifal.agorahub.ui.screen.PerfilViewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -109,7 +115,18 @@ class MainActivity : ComponentActivity() {
                         composable("abertura") { AberturaScreen(navController) }
                         composable("privacidade") { PrivacidadeScreen() }
                         composable("perguntas") { PerguntasScreen() }
-                        composable("calendario") { CalendarioScreen() }
+                        // D26: o ViewModel nasce aqui e dura enquanto a tela estiver na pilha
+                        composable("calendario") {
+                            val calendarioViewModel: CalendarioViewModel = viewModel(initializer = {
+                                CalendarioViewModel(
+                                    CalendarioRepository(
+                                        RetrofitHelper.calendarioApi,
+                                        CalendarioFirestoreDataSource()
+                                    )
+                                )
+                            })
+                            CalendarioScreen(calendarioViewModel)
+                        }
                         composable("equipe") { EquipeScreen() }
                         composable("cadastro") { CadastroScreen(navController) }
                         composable("entrar") { EntrarScreen(navController) }
@@ -132,7 +149,11 @@ class MainActivity : ComponentActivity() {
                         composable("projeto/{id}") { backStackEntry ->
                             DetalhesProjetoScreen(backStackEntry.arguments?.getString("id"), navController)
                         }
-                        composable("perfil") { PerfilScreen(navController) }
+                        // D26: o ViewModel do Perfil, criado do mesmo jeito
+                        composable("perfil") {
+                            val perfilViewModel: PerfilViewModel = viewModel(initializer = { PerfilViewModel() })
+                            PerfilScreen(navController, perfilViewModel)
+                        }
                         composable("solicitacoes-recebidas") { SolicitacoesRecebidasScreen(navController) }
                         // RF23: as mesmas Solicitações recebidas, filtradas por um projeto
                         composable("solicitacoes-recebidas/{projeto}") { backStackEntry ->
