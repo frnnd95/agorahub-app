@@ -138,6 +138,13 @@ fun NovoProjetoScreen(
                 color = MaterialTheme.colorScheme.error
             )
         }
+        // RF13: vagas e interesses não mudam depois (RF25 só edita título e descrição)
+        if (!editar) {
+            Text(
+                text = "Vagas e interesses não podem ser alterados depois.",
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
         Button(
             onClick = {
                 // RN16: confere cada campo e mostra o erro junto dele
