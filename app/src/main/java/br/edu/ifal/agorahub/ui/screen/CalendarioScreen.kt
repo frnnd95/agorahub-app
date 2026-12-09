@@ -1,6 +1,5 @@
 package br.edu.ifal.agorahub.ui.screen
 
-import android.util.Log
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,38 +14,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import br.edu.ifal.agorahub.data.CalendarioFirestoreDataSource
-import br.edu.ifal.agorahub.data.CalendarioRepository
-import br.edu.ifal.agorahub.data.RetrofitHelper
 import br.edu.ifal.agorahub.domain.EventoCalendario
 import br.edu.ifal.agorahub.ui.theme.AgoraHubTheme
 
+// D26: a tela só lê o estado do ViewModel; quem busca os eventos é o CalendarioViewModel
 @Composable
-fun CalendarioScreen(modifier: Modifier = Modifier) {
-    var carregando by remember { mutableStateOf(true) }
-    var eventos by remember { mutableStateOf<List<EventoCalendario>?>(null) }
-    LaunchedEffect(Unit) {
-        try {
-            eventos = CalendarioRepository(
-                RetrofitHelper.calendarioApi,
-                CalendarioFirestoreDataSource()
-            ).listarEventos()
-
-        } catch (e: Exception) {
-            Log.e("CarregamentoCalendario", "Erro ao carregar o calendário", e)
-        }
-        carregando = false
-    }
-    CalendarioConteudo(carregando, eventos, modifier)
+fun CalendarioScreen(viewModel: CalendarioViewModel, modifier: Modifier = Modifier) {
+    // collectAsState: toda vez que o uiState muda, a tela é desenhada de novo
+    val estado by viewModel.uiState.collectAsState()
+    CalendarioConteudo(estado.carregando, estado.eventos, modifier)
 }
 
 @Composable
