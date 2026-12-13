@@ -58,6 +58,7 @@ import br.edu.ifal.agorahub.data.CalendarioRepository
 import br.edu.ifal.agorahub.data.EquipeFirestoreDataSource
 import br.edu.ifal.agorahub.data.EquipeRepository
 import br.edu.ifal.agorahub.ui.screen.EquipeViewModel
+import br.edu.ifal.agorahub.ui.screen.ProjetosViewModel
 import br.edu.ifal.agorahub.data.RetrofitHelper
 import br.edu.ifal.agorahub.ui.screen.CalendarioViewModel
 import br.edu.ifal.agorahub.ui.screen.PerfilViewModel
@@ -149,7 +150,11 @@ class MainActivity : ComponentActivity() {
                         composable("completar-perfil") { CompletarPerfilScreen(navController) }
                         composable("editar-perfil") { CompletarPerfilScreen(navController, editar = true) }
                         composable("mural") { MuralScreen(navController) }
-                        composable("projetos") { ProjetosScreen(navController) }
+                        // D26: sem Repository, como o do Perfil
+                        composable("projetos") {
+                            val projetosViewModel: ProjetosViewModel = viewModel(initializer = { ProjetosViewModel() })
+                            ProjetosScreen(navController, projetosViewModel)
+                        }
                         composable("novo-projeto") { NovoProjetoScreen(navController) }
                         // RF25: reaproveita o formulário do RF13 no modo editar
                         composable("editar-projeto/{id}") { backStackEntry ->
