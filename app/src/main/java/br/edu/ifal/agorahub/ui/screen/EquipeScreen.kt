@@ -16,7 +16,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import br.edu.ifal.agorahub.data.EquipeDados
+import br.edu.ifal.agorahub.data.EquipeFirestoreDataSource
+import br.edu.ifal.agorahub.data.EquipeRepository
+import br.edu.ifal.agorahub.data.RetrofitHelper
 import br.edu.ifal.agorahub.domain.Integrante
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -43,7 +45,8 @@ fun EquipeScreen(modifier: Modifier = Modifier) {
     // Pede a lista uma vez, quando a tela abre
     LaunchedEffect(Unit) {
         try {
-            integrantes = EquipeDados().listarIntegrantes()
+            // Temporário: no próximo incremento, quem chama o Repository é o ViewModel
+            integrantes = EquipeRepository(RetrofitHelper.equipeApi, EquipeFirestoreDataSource()).listarIntegrantes()
         } catch (e: Exception) {
             Log.e("CarregamentoEquipe", "Erro ao carregar a equipe", e)
             falhou = true
