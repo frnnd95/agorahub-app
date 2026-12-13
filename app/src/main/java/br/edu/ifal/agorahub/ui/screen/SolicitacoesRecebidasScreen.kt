@@ -145,8 +145,26 @@ fun SolicitacoesRecebidasScreen(
         },
         aoRecusar = { id -> navController.navigate("recusar/$id") },
         aoRemover = { solicitacao ->
-            // Provisório: o próximo incremento grava a remoção
-            Log.d("SolicitacoesRecebidas", "Remover ${solicitacao.id}")
+            escopo.launch {
+                try {
+                    val projeto = ProjetoDados().buscarPorId(solicitacao.projeto)
+                    if (projeto == null) {
+                        mensagem = "Projeto não encontrado."
+                    } else {
+                        SolicitacaoDados().remover(solicitacao, projeto)
+                        // RN28: o status não muda; o Fechado precisa ser reaberto (RN31)
+                        mensagem = if (projeto.status == "Fechado") {
+                            "Vaga liberada. Para voltar a receber solicitações, reabra o projeto."
+                        } else {
+                            "Vaga liberada."
+                        }
+                        recarregar++
+                    }
+                } catch (e: Exception) {
+                    Log.e("SolicitacoesRecebidas", "Erro ao remover o membro", e)
+                    mensagem = "Não foi possível remover o membro. Confira a conexão com a internet."
+                }
+            }
         },
         filtro = filtro,
         aoLimparFiltro = { filtro = null },

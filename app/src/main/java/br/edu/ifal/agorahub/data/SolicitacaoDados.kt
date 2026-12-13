@@ -85,6 +85,23 @@ class SolicitacaoDados {
         return fechou
     }
 
+    // RF24: remove um membro, num só lote (RN28, D25)
+    suspend fun remover(solicitacao: Solicitacao, projeto: Projeto) {
+        val banco = FirebaseFirestore.getInstance()
+        val lote = banco.batch()
+        lote.update(
+            banco.collection("solicitacoes").document(solicitacao.id),
+            mapOf("status" to "Removida")
+        )
+        // A lista nova, sem o membro; o status do projeto não muda (RN28)
+        val membros = projeto.membros.filter { it != solicitacao.solicitante }
+        lote.update(
+            banco.collection("projetos").document(projeto.id),
+            mapOf("membros" to membros)
+        )
+        lote.commit().await()
+    }
+
     // RF20: as solicitações dos projetos de quem está logado (D24)
     suspend fun listarRecebidas(): List<Solicitacao> {
         val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return listOf()
