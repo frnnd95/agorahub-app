@@ -55,6 +55,9 @@ import androidx.compose.material3.IconButton
 import androidx.lifecycle.viewmodel.compose.viewModel
 import br.edu.ifal.agorahub.data.CalendarioFirestoreDataSource
 import br.edu.ifal.agorahub.data.CalendarioRepository
+import br.edu.ifal.agorahub.data.EquipeFirestoreDataSource
+import br.edu.ifal.agorahub.data.EquipeRepository
+import br.edu.ifal.agorahub.ui.screen.EquipeViewModel
 import br.edu.ifal.agorahub.data.RetrofitHelper
 import br.edu.ifal.agorahub.ui.screen.CalendarioViewModel
 import br.edu.ifal.agorahub.ui.screen.PerfilViewModel
@@ -127,7 +130,17 @@ class MainActivity : ComponentActivity() {
                             })
                             CalendarioScreen(calendarioViewModel)
                         }
-                        composable("equipe") { EquipeScreen() }
+                        composable("equipe") {
+                            val equipeViewModel: EquipeViewModel = viewModel(initializer = {
+                                EquipeViewModel(
+                                    EquipeRepository(
+                                        RetrofitHelper.equipeApi,
+                                        EquipeFirestoreDataSource()
+                                    )
+                                )
+                            })
+                            EquipeScreen(equipeViewModel)
+                        }
                         composable("cadastro") { CadastroScreen(navController) }
                         composable("entrar") { EntrarScreen(navController) }
                         composable("recuperar-senha") { RecuperarSenhaScreen() }
