@@ -1,7 +1,5 @@
 package br.edu.ifal.agorahub.ui.screen
 
-import android.annotation.SuppressLint
-import android.util.Log
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -30,10 +28,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -42,40 +38,40 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
-import br.edu.ifal.agorahub.data.ContaDados
-import br.edu.ifal.agorahub.data.PerfilDados
-import br.edu.ifal.agorahub.data.SolicitacaoDados
 import br.edu.ifal.agorahub.data.perfilExemplo
 import br.edu.ifal.agorahub.domain.Perfil
 import br.edu.ifal.agorahub.ui.components.CartaoPerfil
 import br.edu.ifal.agorahub.ui.theme.AgoraHubTheme
 import androidx.compose.material.icons.automirrored.filled.Send
 
-@SuppressLint("AutoboxingStateCreation")
+// D26: a tela só lê o estado do PerfilViewModel e pede para carregar
 @Composable
-fun PerfilScreen(navController: NavController, modifier: Modifier = Modifier) {
-    var carregando by remember { mutableStateOf(true) }
-    var perfil by remember { mutableStateOf<Perfil?>(null) }
-    var pendentes by remember { mutableStateOf(0) }
+fun PerfilScreen(
+    navController: NavController,
+    viewModel: PerfilViewModel,
+    modifier: Modifier = Modifier
+) {
+    val estado by viewModel.uiState.collectAsState()
+    // Pede os dados toda vez que o Perfil aparece: assim ele é relido ao voltar
+    // do Editar perfil e das Solicitações recebidas, como antes
     LaunchedEffect(Unit) {
-        try {
-            perfil = PerfilDados().buscarPerfil()
-        } catch (e: Exception) {
-            Log.e("CarregamentoPerfil", "Erro ao carregar perfil", e)
-        }
-        carregando = false
-        // RF20: quantas solicitações recebidas estão pendentes
-        try {
-            pendentes = SolicitacaoDados().listarRecebidas().count { it.status == "Pendente" }
-        } catch (e: Exception) {
-            Log.e(
-                "CarregamentoPerfil",
-                "Erro ao contar as solicitações pendentes",
-                e
-            )
-        }
+        viewModel.carregar()
     }
-    PerfilConteudo(carregando, perfil, pendentes, navController, modifier)
+    PerfilConteudo(
+        carregando = estado.carregando,
+        perfil = estado.perfil,
+        pendentes = estado.pendentes,
+        navController = navController,
+        aoSair = {
+            viewModel.sair()
+            navController.navigate("abertura") {
+                popUpTo(navController.graph.id) {
+                    inclusive = true
+                }
+            }
+        },
+        modifier = modifier
+    )
 }
 
 @Composable
@@ -84,6 +80,7 @@ private fun PerfilConteudo(
     perfil: Perfil?,
     pendentes: Int,
     navController: NavController,
+    aoSair: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -183,14 +180,8 @@ private fun PerfilConteudo(
                 ItemOpcao(
                     icone = Icons.AutoMirrored.Filled.Logout,
                     texto = "Sair",
-                    onClick = {
-                        ContaDados().sair()
-                        navController.navigate("abertura") {
-                            popUpTo(navController.graph.id) {
-                                inclusive = true
-                            }
-                        }
-                    }
+                    // D26: o Sair vem da PerfilScreen, que chama o ViewModel
+                    onClick = aoSair
                 )
             }
         }
@@ -236,9 +227,8 @@ fun PerfilScreenPreview() {
             carregando = false,
             perfil = perfilExemplo,
             pendentes = 2,
-            navController = rememberNavController()
+            navController = rememberNavController(),
+            aoSair = { }
         )
     }
 }
-
-
