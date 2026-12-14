@@ -25,6 +25,7 @@
 | 3.6    | Fernanda        | 23/11/2026 | Seção 9.4: regras com `institucional()` em todas as coleções (RN01, RN03); seção 8.3 com `sendEmailVerification()`, `isEmailVerified`, `popUpTo(navController.graph.id)` e `matches()` |
 | 3.7    | Fernanda        | 01/12/2026 | Decisão D26 (MVVM); seção 5.3 com a seta de voltar; seção 8.3 com `LazyRow`, `update()`, `joinToString`, `previousBackStackEntry` e `statusBarsPadding()`, e com o `whereEqualTo` e o `update()` também no aceite, na recusa e no encerramento |
 | 3.8    | Fernanda        | 08/12/2026 | Decisão D27 (cópia da API no Firestore); D26 com as seis telas da Entrega 2; RNF12 com a cópia; seção 9.8 e regras na 9.4 com `perguntas`, `calendario` e `equipe` |
+| 4.0    | Samuel          | 14/12/2026 | Versão final do MVP: RF01 a RF30 conferidos no app |
 
 ## Sumário
 

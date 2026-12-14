@@ -121,6 +121,9 @@ As decisões e os recursos já registrados estão na [seção 8 do documento de 
 - As cores nas telas vêm do tema (`MaterialTheme.colorScheme.primary`, `.error` e assim por diante), nunca de um `Color(0xFF...)` escrito na tela. Assim o tema escuro funciona sozinho (RNF06).
 - Use as palavras do glossário do documento de requisitos (seção 4): "interesse" (não "tag"), "responsável" (não "dono"), "Mural de Oportunidades", "Hub de Projetos".
 - Ícones vêm do `Icons.Default` ou, nas setas, do `Icons.AutoMirrored`, sem importar SVG. Veja a seção 9.
+- Nas telas com ViewModel (D26), a tela só lê o `uiState` com `collectAsState()` e avisa o ViewModel do que o usuário fez; quem chama as classes da pasta `data` é o ViewModel. O estado fica numa classe `UiState`, num `MutableStateFlow` privado, e só o ViewModel o altera.
+- O ViewModel é criado na rota da tela, no `MainActivity`, com `viewModel(initializer = { ... })`. Quem carrega uma vez usa o `init`; quem precisa recarregar sempre que a tela abre chama `carregar()` num `LaunchedEffect`.
+- Nas telas que leem a API fake, o ViewModel usa um Repository (D27): ele lê a API pelas interfaces do `RetrofitHelper` e guarda a cópia no Firestore com um `FirestoreDataSource`. O endereço da API só muda no `RetrofitHelper`.
 
 ## 9. Como usar ícones
 

@@ -11,8 +11,8 @@ O app abre na tela de abertura, com Entrar, Criar conta e Ver privacidade e dado
 Depois disso, a barra de navegação tem três abas:
 
 - **Mural:** oportunidades cadastradas pela equipe no Firestore (seção 11 do guia de desenvolvimento). As vencidas não aparecem, a lista é ordenada pelo prazo mais próximo e o prazo fica em vermelho quando faltam 3 dias ou menos. Tocar numa oportunidade abre os detalhes, com o link para o navegador.
-- **Projetos:** Hub de Projetos com os projetos abertos e com vagas, filtro por interesse e o botão Novo projeto. Os detalhes mostram o responsável, as vagas e os interesses procurados, com os interesses em comum com o seu perfil. Neles, o estudante pede para participar, depois de um aviso sobre o compartilhamento do e-mail, e o responsável edita o título e a descrição ou encerra o projeto.
-- **Perfil:** nome, curso e interesses do estudante, com as opções Editar perfil, Solicitações recebidas (aceitar ou recusar, com motivo), Minhas solicitações, Meus projetos, Calendário acadêmico, Perguntas frequentes, Equipe ÁgoraHub, Privacidade e dados e Sair. Calendário, Perguntas e Equipe leem a API fake do repositório `agorahub-api`.
+- **Projetos:** Hub de Projetos com os projetos abertos e com vagas, filtro por interesse e o botão Novo projeto. Os detalhes mostram o responsável, as vagas e os interesses procurados, com os interesses em comum com o seu perfil. Neles, o estudante pede para participar, depois de um aviso sobre o compartilhamento do e-mail, e o responsável edita o título e a descrição, encerra o projeto ou o reabre, quando ele está fechado e tem vaga.
+- **Perfil:** nome, curso e interesses do estudante, com as opções Editar perfil, Solicitações recebidas (aceitar ou recusar, com motivo; nos membros aceitos, o e-mail institucional, o botão Enviar e-mail e o botão Remover), Minhas solicitações, Meus projetos, Calendário acadêmico, Perguntas frequentes, Equipe ÁgoraHub, Privacidade e dados e Sair. Calendário, Perguntas e Equipe leem a API fake do repositório `agorahub-api` e guardam uma cópia no Firestore, mostrada quando a API está fora do ar.
 
 Nas telas sem a barra, uma seta no topo volta para a tela anterior.
 
@@ -27,6 +27,7 @@ Nas telas sem a barra, uma seta no topo volta para a tela anterior.
 - Desugaring de bibliotecas do Java: datas com `LocalDate` no Android 7 (seção 8.3 dos requisitos)
 - Retrofit com Moshi: lê a API fake do repositório `agorahub-api` nas telas de consulta (Aula 09, D19 e D20)
 - Coroutines: chamadas à internet sem travar a tela (Aulas 08 e 09, D19)
+- ViewModel e StateFlow: padrão MVVM nas telas Mural, Hub de Projetos, Perfil, Perguntas frequentes, Calendário acadêmico e Equipe ÁgoraHub (D26)
 - Firebase Authentication e Cloud Firestore: contas e dados do app (RNF12)
 
 ## Documentação
@@ -64,11 +65,11 @@ O app usa o Firebase, no plano gratuito Spark, com o Authentication (e-mail e se
 ```
 app/src/main/java/br/edu/ifal/agorahub/
 ├── MainActivity.kt   → abre o app, mostra a barra de navegação e define as rotas das telas
-├── data/             → classes que entregam os dados às telas (RNF16) e os dados de exemplo dos Previews
+├── data/             → classes que entregam os dados às telas (RNF16), os Repositories com a cópia da API no Firestore (D27), o RetrofitHelper e os dados de exemplo dos Previews
 ├── domain/           → classes que representam os dados do app, como Oportunidade
 └── ui/
     ├── components/   → partes usadas dentro das telas, como o cartão da oportunidade e a barra de navegação
-    ├── screen/       → telas do app (uma por arquivo)
+    ├── screen/       → telas do app (uma por arquivo) e, nas telas com MVVM, o ViewModel e o UiState de cada uma (D26)
     └── theme/        → cores, fontes e tema
 ```
 
