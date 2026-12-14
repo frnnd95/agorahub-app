@@ -26,6 +26,7 @@
 | 3.7    | Fernanda        | 01/12/2026 | Decisão D26 (MVVM); seção 5.3 com a seta de voltar; seção 8.3 com `LazyRow`, `update()`, `joinToString`, `previousBackStackEntry` e `statusBarsPadding()`, e com o `whereEqualTo` e o `update()` também no aceite, na recusa e no encerramento |
 | 3.8    | Fernanda        | 08/12/2026 | Decisão D27 (cópia da API no Firestore); D26 com as seis telas da Entrega 2; RNF12 com a cópia; seção 9.8 e regras na 9.4 com `perguntas`, `calendario` e `equipe` |
 | 4.0    | Samuel          | 14/12/2026 | Versão final do MVP: RF01 a RF30 conferidos no app |
+| 4.1    | Fernanda        | 14/12/2026 | Decisão D20: a API fake passa a ser lida pelo fake-db-pi, a partir do `db.json`; glossário e seção 9.5 com o `db.json` |
 
 ## Sumário
 
@@ -112,7 +113,7 @@ Termos usados neste documento e nas telas do app, em ordem alfabética. As telas
 
 | Termo                    | Significado                                                                                                                                                                                  |
 |--------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| API fake | Arquivos JSON do repositório público `agorahub-api`, lidos pelas telas de consulta (RF28 a RF30, D20). |
+| API fake | Arquivo `db.json` do repositório público `agorahub-api`, lido pelo fake-db-pi nas telas de consulta (RF28 a RF30, D20). |
 | Data de publicação       | Data em que a Equipe ÁgoraHub cadastrou a oportunidade. Aparece nos detalhes da oportunidade, não no mural.                                                                                  |
 | E-mail institucional     | Endereço do domínio `@aluno.ifal.edu.br`. É o único aceito no cadastro de estudantes.                                                                                                        |
 | Equipe ÁgoraHub          | Integrantes da equipe do projeto. Cadastram as oportunidades do mural, mantêm a API fake e atendem pedidos de exclusão de conta.                                                                                |
@@ -452,7 +453,7 @@ Não há decisões em aberto.
 | Id. | Decisão | Motivo | Data |
 |-----|---------|--------|------|
 | D19 | O app usa coroutines e Retrofit, como nas Aulas 08 e 09. As classes da pasta `data` têm funções `suspend`, que as telas chamam num `LaunchedEffect`, para carregar dados ao abrir, ou num `rememberCoroutineScope`, para gravar ao tocar num botão (Aula 09), sem ViewModel e com `try`/`catch` nas falhas. O Retrofit usa o conversor Moshi, e o Firestore, o `await()` (8.3). O Authentication continua com os ouvintes do `ContaDados`. | A disciplina de Programação para Dispositivos Móveis exige telas que acessam o banco e uma API com coroutines. Muda o registrado na Iteração 1, quando as coroutines saíram do MVP. | 30/10/2026; 09/11/2026 (`rememberCoroutineScope`) |
-| D20 | Cada dev consome uma rota diferente de uma API fake: um arquivo JSON por rota no repositório público `agorahub-api`, lido pelo endereço raw do GitHub (`https://raw.githubusercontent.com/frnnd95/agorahub-api/main/`). O app só lê os dados, com Retrofit e coroutines (D19), nas telas de consulta (RF28 a RF30). Os dados são alterados direto na branch `main` do `agorahub-api` (seção 9.5). | A disciplina exige que cada dev consuma uma rota diferente de uma API. A API fake segue o exemplo do professor, sem servidor nem conta nova, e cada dev atualiza a própria rota sem esperar um pull request no app. O My JSON Server (visto em aula), usado até 03/11, saiu do ar em 01/11. | 30/10/2026; 03/11/2026 (endereço raw) |
+| D20 | Cada dev consome uma rota diferente de uma API fake: o arquivo `db.json` do repositório público `agorahub-api`, com uma chave por rota, lido pelo fake-db-pi (`https://fake-db-pi.vercel.app/dbfake/@l2s5L8npE64S/frnnd95/agorahub-api/`), como na Aula 10. O app só lê os dados, com Retrofit e coroutines (D19), nas telas de consulta (RF28 a RF30). Os dados são alterados direto na branch `main` do `agorahub-api` (seção 9.5). | A disciplina exige que cada dev consuma uma rota diferente de uma API. A API fake segue o exemplo do professor, sem servidor nem conta nova, e cada dev atualiza a própria rota sem esperar um pull request no app. O My JSON Server (visto em aula), usado até 03/11, saiu do ar em 01/11; o endereço raw do GitHub foi usado até 14/12, quando a equipe passou ao fake-db-pi, indicado pelo professor para a Entrega 2. | 30/10/2026; 03/11/2026 (endereço raw); 14/12/2026 (fake-db-pi) |
 | D23 | O e-mail que o responsável vê nos membros (RF23) fica na coleção `emails`, num documento com o mesmo identificador da solicitação, com os campos `email` e `solicitante`. O solicitante cria esse documento junto com a solicitação (D25), com o próprio e-mail do Authentication. A regra só deixa o responsável ler o documento quando a solicitação está Aceita, conferindo-a com `get()`. O e-mail continua fora de `estudantes`. | A regra do Firestore libera o documento inteiro, e não um campo, e o app não lê o e-mail de outro estudante no Authentication. Assim, a RN05, a RN22 e a RNF08 valem também no Firebase: o e-mail só fica visível depois do aceite e volta a ficar oculto se o membro for removido. | 12/11/2026 |
 | D24 | As solicitações ficam na coleção `solicitacoes`, um documento por solicitação, com os campos `projeto`, `solicitante`, `responsavel`, `status` (Pendente, Aceita, Recusada ou Removida), `motivo` e `criadaEm`. A regra só deixa o solicitante e o responsável lerem, e as consultas do app filtram por um dos dois com `whereEqualTo`, ordenando no app. A RN21 é conferida só no app. | Atende à RN05 com uma regra simples. Com uma subcoleção em cada projeto, o Minhas solicitações (RF18) precisaria de uma consulta de grupo e de um índice; numa lista dentro do projeto, todos os estudantes leriam as solicitações. A regra não consegue procurar outros documentos, por isso a RN21 fica só no app. | 12/11/2026 |
 | D25 | O app grava numa só operação, com a gravação em lote do Firestore (`WriteBatch`), as alterações do aceite (RN26), da remoção de um membro (RN28) e do encerramento do projeto (RN30). O envio da solicitação também grava em lote o documento de `emails` (D23). | Sem as Cloud Functions, retiradas na Iteração 1, o lote evita que o projeto e as solicitações fiquem pela metade se a conexão cair: ou todas as gravações acontecem, ou nenhuma. A transação (`runTransaction`) protegeria também contra dois aceites ao mesmo tempo, mas só o responsável aceita, e ela é mais difícil de explicar. | 12/11/2026 |
@@ -569,13 +570,13 @@ As regras ficam no console do Firebase e repetem conferências do app, como a da
 
 ### 9.5 API fake
 
-Arquivos da branch `main` do repositório `agorahub-api` (D20). O app só lê, e os itens aparecem na ordem do arquivo.
+Chaves do arquivo `db.json`, na branch `main` do repositório `agorahub-api` (D20). Cada chave é uma rota do fake-db-pi. O app só lê, e os itens aparecem na ordem do arquivo.
 
-| Arquivo | Campos | Tela |
+| Chave (rota) | Campos | Tela |
 |---------|--------|------|
-| `perguntas.json` | `id`, `pergunta` e `resposta` | Perguntas frequentes (RF28) |
-| `calendario.json` | `id`, `data` (texto, no formato dd/mm/aaaa) e `evento` | Calendário acadêmico (RF29) |
-| `equipe.json` | `id`, `nome`, `papel` e, opcional, `foto` (endereço raw de uma imagem da pasta `fotos`) | Equipe ÁgoraHub (RF30) |
+| `perguntas` | `id`, `pergunta` e `resposta` | Perguntas frequentes (RF28) |
+| `calendario` | `id`, `data` (texto, no formato dd/mm/aaaa) e `evento` | Calendário acadêmico (RF29) |
+| `equipe` | `id`, `nome`, `papel` e, opcional, `foto` (endereço raw de uma imagem da pasta `fotos`) | Equipe ÁgoraHub (RF30) |
 
 ### 9.6 Coleção `solicitacoes`
 
