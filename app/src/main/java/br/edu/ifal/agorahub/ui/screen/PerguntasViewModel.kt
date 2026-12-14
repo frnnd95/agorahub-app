@@ -25,7 +25,7 @@ class PerguntasViewModel(
     fun carregar() {
         viewModelScope.launch {
             try {
-            val lista = pergun  taRepository.listarPerguntas()
+            val lista = perguntaRepository.listarPerguntas()
                 _uiState.update { it.copy(carregando = false, perguntas = lista) }
             } catch (e: Exception) {
                 Log.e("Perguntas", "Erro ao carregar perguntas", e)

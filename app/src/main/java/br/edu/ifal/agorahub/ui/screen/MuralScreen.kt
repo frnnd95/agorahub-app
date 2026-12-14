@@ -1,13 +1,11 @@
 package br.edu.ifal.agorahub.ui.screen
 
-import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import br.edu.ifal.agorahub.ui.theme.AgoraHubTheme
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import br.edu.ifal.agorahub.data.OportunidadeDados
 import br.edu.ifal.agorahub.ui.components.CardOportunidade
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -17,30 +15,20 @@ import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import br.edu.ifal.agorahub.data.oportunidadesExemplo
 import br.edu.ifal.agorahub.domain.Oportunidade
 import java.time.LocalDate
+import androidx.compose.runtime.collectAsState
 
 @Composable
-fun MuralScreen(navController: NavController, modifier: Modifier = Modifier) {
-    var carregando by remember { mutableStateOf(true) }
-    var oportunidades by remember { mutableStateOf(listOf<Oportunidade>()) }
-    var falhou by remember { mutableStateOf(false) }
+fun MuralScreen(navController: NavController, viewModel: MuralViewModel, modifier: Modifier = Modifier) {
+    val uiState by viewModel.uiState.collectAsState()
 
-    // Pede a lista uma vez, quando a tela abre
+    // Relê o Mural sempre que a tela entra
     LaunchedEffect(Unit) {
-        try {
-            oportunidades = OportunidadeDados().listarMural()
-        } catch (e: Exception) {
-            falhou = true
-            Log.e("CarregamentoMural", "Erro ao carregar o mural", e)
-        }
-        carregando = false
+        viewModel.carregar()
     }
-    MuralConteudo(carregando, falhou, oportunidades, navController, modifier)
+    MuralConteudo(uiState.carregando, uiState.falhou, uiState.oportunidades, navController, modifier)
 }
 
 @Composable

@@ -57,6 +57,7 @@ import br.edu.ifal.agorahub.data.PerguntaFirestoreDataSource
 import br.edu.ifal.agorahub.data.PerguntaRepository
 import br.edu.ifal.agorahub.data.RetrofitHelper
 import br.edu.ifal.agorahub.ui.screen.PerguntasViewModel
+import br.edu.ifal.agorahub.ui.screen.MuralViewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -129,7 +130,10 @@ class MainActivity : ComponentActivity() {
                         composable("inicio") { InicioScreen(navController) }
                         composable("completar-perfil") { CompletarPerfilScreen(navController) }
                         composable("editar-perfil") { CompletarPerfilScreen(navController, editar = true) }
-                        composable("mural") { MuralScreen(navController) }
+                        composable("mural") {
+                            val muralViewModel: MuralViewModel = viewModel(initializer = { MuralViewModel() })
+                            MuralScreen(navController, muralViewModel)
+                        }
                         composable("projetos") { ProjetosScreen(navController) }
                         composable("novo-projeto") { NovoProjetoScreen(navController) }
                         // RF25: reaproveita o formulário do RF13 no modo editar
