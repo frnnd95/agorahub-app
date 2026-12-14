@@ -5,6 +5,6 @@ import retrofit2.http.GET
 
 interface PerguntaApi {
     // Caminho somado ao baseUrl do RetrofitHelper
-    @GET("perguntas.json")
+    @GET("perguntas")
     suspend fun listarPerguntas(): List<Pergunta>
 }
