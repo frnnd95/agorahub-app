@@ -55,13 +55,17 @@ import androidx.compose.material3.IconButton
 import androidx.lifecycle.viewmodel.compose.viewModel
 import br.edu.ifal.agorahub.data.CalendarioFirestoreDataSource
 import br.edu.ifal.agorahub.data.CalendarioRepository
+import br.edu.ifal.agorahub.data.PerguntaFirestoreDataSource
+import br.edu.ifal.agorahub.data.PerguntaRepository
 import br.edu.ifal.agorahub.data.EquipeFirestoreDataSource
 import br.edu.ifal.agorahub.data.EquipeRepository
 import br.edu.ifal.agorahub.ui.screen.EquipeViewModel
 import br.edu.ifal.agorahub.ui.screen.ProjetosViewModel
 import br.edu.ifal.agorahub.data.RetrofitHelper
 import br.edu.ifal.agorahub.ui.screen.CalendarioViewModel
+import br.edu.ifal.agorahub.ui.screen.MuralViewModel
 import br.edu.ifal.agorahub.ui.screen.PerfilViewModel
+import br.edu.ifal.agorahub.ui.screen.PerguntasViewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -118,7 +122,13 @@ class MainActivity : ComponentActivity() {
                     ) {
                         composable("abertura") { AberturaScreen(navController) }
                         composable("privacidade") { PrivacidadeScreen() }
-                        composable("perguntas") { PerguntasScreen() }
+                        composable("perguntas") {
+                            // Dura enquanto a tela estiver na pilha de navegação
+                            val perguntasViewModel: PerguntasViewModel = viewModel(initializer = {
+                                PerguntasViewModel(PerguntaRepository(RetrofitHelper.perguntaApi, PerguntaFirestoreDataSource()))
+                            })
+                            PerguntasScreen(perguntasViewModel)
+                        }
                         // D26: o ViewModel nasce aqui e dura enquanto a tela estiver na pilha
                         composable("calendario") {
                             val calendarioViewModel: CalendarioViewModel = viewModel(initializer = {
@@ -149,7 +159,10 @@ class MainActivity : ComponentActivity() {
                         composable("inicio") { InicioScreen(navController) }
                         composable("completar-perfil") { CompletarPerfilScreen(navController) }
                         composable("editar-perfil") { CompletarPerfilScreen(navController, editar = true) }
-                        composable("mural") { MuralScreen(navController) }
+                        composable("mural") {
+                            val muralViewModel: MuralViewModel = viewModel(initializer = { MuralViewModel() })
+                            MuralScreen(navController, muralViewModel)
+                        }
                         // D26: sem Repository, como o do Perfil
                         composable("projetos") {
                             val projetosViewModel: ProjetosViewModel = viewModel(initializer = { ProjetosViewModel() })
