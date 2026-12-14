@@ -52,6 +52,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.lifecycle.viewmodel.compose.viewModel
+import br.edu.ifal.agorahub.data.PerguntaFirestoreDataSource
+import br.edu.ifal.agorahub.data.PerguntaRepository
+import br.edu.ifal.agorahub.data.RetrofitHelper
+import br.edu.ifal.agorahub.ui.screen.PerguntasViewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -108,7 +113,13 @@ class MainActivity : ComponentActivity() {
                     ) {
                         composable("abertura") { AberturaScreen(navController) }
                         composable("privacidade") { PrivacidadeScreen() }
-                        composable("perguntas") { PerguntasScreen() }
+                        composable("perguntas") {
+                            // Dura enquanto a tela estiver na pilha de navegação
+                            val perguntasViewModel: PerguntasViewModel = viewModel(initializer = {
+                                PerguntasViewModel(PerguntaRepository(RetrofitHelper.perguntaApi, PerguntaFirestoreDataSource()))
+                            })
+                            PerguntasScreen(perguntasViewModel)
+                        }
                         composable("calendario") { CalendarioScreen() }
                         composable("equipe") { EquipeScreen() }
                         composable("cadastro") { CadastroScreen(navController) }

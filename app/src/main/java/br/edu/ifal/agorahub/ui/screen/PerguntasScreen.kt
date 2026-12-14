@@ -7,34 +7,30 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import android.util.Log
-import androidx.compose.runtime.LaunchedEffect
-import br.edu.ifal.agorahub.data.PerguntaDados
 import br.edu.ifal.agorahub.ui.theme.AgoraHubTheme
 import br.edu.ifal.agorahub.domain.Pergunta
+import androidx.compose.runtime.collectAsState
 
 
 @Composable
-fun PerguntasScreen(modifier: Modifier = Modifier) {
-    var carregando by remember { mutableStateOf(true) }
-    var perguntas by remember { mutableStateOf<List<Pergunta>?>(null) }
-    LaunchedEffect(Unit) {
-        try {
-            perguntas = PerguntaDados().listarPerguntas()
-        } catch (e: Exception) {
-            Log.e("Perguntas", "Erro ao carregar perguntas", e)
-        }
-        carregando = false
-    }
+fun PerguntasScreen(viewModel: PerguntasViewModel, modifier: Modifier = Modifier) {
+    // A tela só lê o estado; quem carrega é o ViewModel
+    val uiState by viewModel.uiState.collectAsState()
+    PerguntasConteudo(uiState.carregando, uiState.perguntas, modifier)
+}
+
+@Composable
+private fun PerguntasConteudo(
+    carregando: Boolean,
+    perguntas: List<Pergunta>?,
+    modifier: Modifier = Modifier
+) {
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -74,6 +70,6 @@ fun PerguntasScreen(modifier: Modifier = Modifier) {
 @Composable
 fun PerguntasScreenPreview() {
     AgoraHubTheme {
-        PerguntasScreen()
+        PerguntasConteudo(carregando = true, perguntas = null)
     }
 }
