@@ -57,6 +57,10 @@ import br.edu.ifal.agorahub.data.CalendarioFirestoreDataSource
 import br.edu.ifal.agorahub.data.CalendarioRepository
 import br.edu.ifal.agorahub.data.PerguntaFirestoreDataSource
 import br.edu.ifal.agorahub.data.PerguntaRepository
+import br.edu.ifal.agorahub.data.EquipeFirestoreDataSource
+import br.edu.ifal.agorahub.data.EquipeRepository
+import br.edu.ifal.agorahub.ui.screen.EquipeViewModel
+import br.edu.ifal.agorahub.ui.screen.ProjetosViewModel
 import br.edu.ifal.agorahub.data.RetrofitHelper
 import br.edu.ifal.agorahub.ui.screen.CalendarioViewModel
 import br.edu.ifal.agorahub.ui.screen.MuralViewModel
@@ -137,7 +141,17 @@ class MainActivity : ComponentActivity() {
                             })
                             CalendarioScreen(calendarioViewModel)
                         }
-                        composable("equipe") { EquipeScreen() }
+                        composable("equipe") {
+                            val equipeViewModel: EquipeViewModel = viewModel(initializer = {
+                                EquipeViewModel(
+                                    EquipeRepository(
+                                        RetrofitHelper.equipeApi,
+                                        EquipeFirestoreDataSource()
+                                    )
+                                )
+                            })
+                            EquipeScreen(equipeViewModel)
+                        }
                         composable("cadastro") { CadastroScreen(navController) }
                         composable("entrar") { EntrarScreen(navController) }
                         composable("recuperar-senha") { RecuperarSenhaScreen() }
@@ -149,7 +163,11 @@ class MainActivity : ComponentActivity() {
                             val muralViewModel: MuralViewModel = viewModel(initializer = { MuralViewModel() })
                             MuralScreen(navController, muralViewModel)
                         }
-                        composable("projetos") { ProjetosScreen(navController) }
+                        // D26: sem Repository, como o do Perfil
+                        composable("projetos") {
+                            val projetosViewModel: ProjetosViewModel = viewModel(initializer = { ProjetosViewModel() })
+                            ProjetosScreen(navController, projetosViewModel)
+                        }
                         composable("novo-projeto") { NovoProjetoScreen(navController) }
                         // RF25: reaproveita o formulário do RF13 no modo editar
                         composable("editar-projeto/{id}") { backStackEntry ->

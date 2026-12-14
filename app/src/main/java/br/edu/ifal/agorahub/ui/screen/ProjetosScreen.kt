@@ -1,6 +1,5 @@
 package br.edu.ifal.agorahub.ui.screen
 
-import android.util.Log
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
@@ -14,6 +13,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -23,9 +23,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
-import br.edu.ifal.agorahub.data.ContaDados
-import br.edu.ifal.agorahub.data.PerfilDados
-import br.edu.ifal.agorahub.data.ProjetoDados
 import br.edu.ifal.agorahub.data.projetosExemplo
 import br.edu.ifal.agorahub.domain.Projeto
 import br.edu.ifal.agorahub.ui.components.CardProjeto
@@ -34,42 +31,24 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.material3.FilterChip
-import br.edu.ifal.agorahub.data.InteresseDados
+import br.edu.ifal.agorahub.domain.CategoriaInteresse
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.foundation.selection.selectableGroup
 
+// D26: a tela só lê o estado do ViewModel; quem busca os projetos é o ProjetosViewModel
 @Composable
-fun ProjetosScreen(navController: NavController, modifier: Modifier = Modifier) {
-    var carregando by remember { mutableStateOf(true) }
-    var falhou by remember { mutableStateOf(false) }
-    var projetos by remember { mutableStateOf(listOf<Projeto>()) }
-    var nomes by remember { mutableStateOf(mapOf<String, String>()) }
-    var meuUid by remember { mutableStateOf<String?>(null) }
-    var meusInteresses by remember { mutableStateOf(listOf<String>()) }
+fun ProjetosScreen(navController: NavController, viewModel: ProjetosViewModel, modifier: Modifier = Modifier) {
+    val estado by viewModel.uiState.collectAsState()
 
-    // Pede a lista uma vez, quando a tela abre; depois, o nome de cada responsável
+    // Continua aqui para recarregar sempre que a aba abre; quem busca é o ViewModel
     LaunchedEffect(Unit) {
-        try {
-            val lista = ProjetoDados().listarHub()
-            val encontrados = mutableMapOf<String, String>()
-            for (uid in lista.map { it.responsavel }.distinct()) {
-                val nome = PerfilDados().buscarPerfilDe(uid)?.nome
-                if (nome != null) {
-                    encontrados[uid] = nome
-                }
-            }
-            nomes = encontrados
-            projetos = lista
-            meuUid = ContaDados().uidAtual()
-            meusInteresses = PerfilDados().buscarPerfil()?.interesses ?: listOf()
-        } catch (e: Exception) {
-            Log.e("CarregamentoProjetos", "Erro ao carregar projetos", e)
-            falhou = true
-        }
-        carregando = false
+        viewModel.carregar()
     }
-    ProjetosConteudo(carregando, falhou, projetos, nomes, meuUid, meusInteresses, navController, modifier)
+    ProjetosConteudo(
+        estado.carregando, estado.falhou, estado.projetos, estado.nomes, estado.meuUid,
+        estado.meusInteresses, estado.categorias, navController, modifier
+    )
 }
 @Composable
 private fun ProjetosConteudo(
@@ -79,6 +58,7 @@ private fun ProjetosConteudo(
     nomes: Map<String, String>,
     meuUid: String?,
     meusInteresses: List<String>,
+    categorias: List<CategoriaInteresse>,
     navController: NavController,
     modifier: Modifier = Modifier
 ) {
@@ -113,6 +93,7 @@ private fun ProjetosConteudo(
             // RF15: filtro por interesse
             FiltroInteresse(
                 meusInteresses = meusInteresses,
+                categorias = categorias,
                 escolhido = escolhido,
                 aoEscolher = { escolhido = it },
                 modifier = Modifier.padding(vertical = 8.dp)
@@ -168,13 +149,14 @@ private fun ProjetosConteudo(
 @Composable
 private fun FiltroInteresse(
     meusInteresses: List<String>,
+    categorias: List<CategoriaInteresse>,
     escolhido: String,
     aoEscolher: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     // "Todos", os interesses do perfil e depois os outros, na ordem da seção 6.2.7
     var opcoes = listOf("Todos") + meusInteresses
-    InteresseDados().listarCategorias().forEach { categoria ->
+    categorias.forEach { categoria ->
         categoria.interesses.forEach { interesse ->
             if (!meusInteresses.contains(interesse)) {
                 opcoes = opcoes + interesse
@@ -220,6 +202,11 @@ fun ProjetosScreenPreview() {
             nomes = mapOf("uid-exemplo-1" to "Marina Coutinho", "uid-exemplo-2" to "Pedro Henrique"),
             meuUid = "uid-exemplo-1",
             meusInteresses = listOf("Mobile", "Banco de Dados"),
+            // Dados de teste
+            categorias = listOf(
+                CategoriaInteresse("Desenvolvimento", listOf("Mobile", "Web")),
+                CategoriaInteresse("Dados e IA", listOf("Banco de Dados"))
+            ),
             navController = rememberNavController()
         )
     }

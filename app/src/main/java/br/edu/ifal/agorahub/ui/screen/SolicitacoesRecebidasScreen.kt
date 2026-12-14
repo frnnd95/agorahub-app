@@ -51,6 +51,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 
 
 // RF23: com o projeto, a tela abre filtrada por ele
@@ -142,6 +144,28 @@ fun SolicitacoesRecebidasScreen(
             }
         },
         aoRecusar = { id -> navController.navigate("recusar/$id") },
+        aoRemover = { solicitacao ->
+            escopo.launch {
+                try {
+                    val projeto = ProjetoDados().buscarPorId(solicitacao.projeto)
+                    if (projeto == null) {
+                        mensagem = "Projeto não encontrado."
+                    } else {
+                        SolicitacaoDados().remover(solicitacao, projeto)
+                        // RN28: o status não muda; o Fechado precisa ser reaberto (RN31)
+                        mensagem = if (projeto.status == "Fechado") {
+                            "Vaga liberada. Para voltar a receber solicitações, reabra o projeto."
+                        } else {
+                            "Vaga liberada."
+                        }
+                        recarregar++
+                    }
+                } catch (e: Exception) {
+                    Log.e("SolicitacoesRecebidas", "Erro ao remover o membro", e)
+                    mensagem = "Não foi possível remover o membro. Confira a conexão com a internet."
+                }
+            }
+        },
         filtro = filtro,
         aoLimparFiltro = { filtro = null },
         modifier = modifier
@@ -168,6 +192,7 @@ private fun SolicitacoesRecebidasConteudo(
     mensagem: String?,
     aoAceitar: (Solicitacao) -> Unit,
     aoRecusar: (String) -> Unit,
+    aoRemover: (Solicitacao) -> Unit,
     filtro: String?,
     aoLimparFiltro: () -> Unit,
     modifier: Modifier = Modifier
@@ -178,6 +203,8 @@ private fun SolicitacoesRecebidasConteudo(
     } else {
         solicitacoes.filter { it.projeto == filtro }
     }
+    // RF24: a solicitação que espera a confirmação; null = sem confirmação aberta
+    var paraRemover by remember { mutableStateOf<Solicitacao?>(null) }
     Column(modifier = modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier.weight(1f),
@@ -264,7 +291,8 @@ private fun SolicitacoesRecebidasConteudo(
                                 avisoEmail = avisoEmail,
                                 falhaEmail = solicitacao.id in falhasEmail,
                                 aoAceitar = { aoAceitar(solicitacao) },
-                                aoRecusar = { aoRecusar(solicitacao.id) }
+                                aoRecusar = { aoRecusar(solicitacao.id) },
+                                aoRemover = { paraRemover = solicitacao }
                             )
                         }
                     }
@@ -280,6 +308,26 @@ private fun SolicitacoesRecebidasConteudo(
                     .semantics { liveRegion = LiveRegionMode.Polite }
             )
         }
+        val escolhida = paraRemover
+        if (escolhida != null) {
+            val nome = perfis[escolhida.solicitante]?.nome ?: "estudante sem perfil"
+            AlertDialog(
+                onDismissRequest = { paraRemover = null },
+                title = { Text("Remover membro") },
+                text = {
+                    Text("Remover $nome do projeto? A vaga será liberada, e ele não poderá pedir para participar de novo.")
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        paraRemover = null
+                        aoRemover(escolhida)
+                    }) { Text("Remover") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { paraRemover = null }) { Text("Cancelar") }
+                }
+            )
+        }
     }
 }
 
@@ -292,7 +340,8 @@ private fun ItemSolicitacao(
     avisoEmail: String?,
     falhaEmail: Boolean,
     aoAceitar: () -> Unit,
-    aoRecusar: () -> Unit
+    aoRecusar: () -> Unit,
+    aoRemover: () -> Unit
 ) {
     // Cores do selo pelo status, do tema
     val fundo = when (solicitacao.status) {
@@ -358,6 +407,18 @@ private fun ItemSolicitacao(
                 ) {
                     Text("Recusar")
                 }
+            }
+        }
+        // RF24: só a Aceita pode ser removida (RN24)
+        if (solicitacao.status == "Aceita") {
+            val nome = perfil?.nome ?: "estudante sem perfil"
+            OutlinedButton(
+                onClick = aoRemover,
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .semantics { contentDescription = "Remover $nome do projeto" }
+            ) {
+                Text("Remover")
             }
         }
     }
@@ -442,6 +503,7 @@ fun SolicitacoesRecebidasScreenPreview() {
             mensagem = null,
             aoAceitar = {},
             aoRecusar = {},
+            aoRemover = {},
             filtro = null,
             aoLimparFiltro = {}
         )
