@@ -4,6 +4,6 @@ import br.edu.ifal.agorahub.domain.Integrante
 import retrofit2.http.GET
 
 interface EquipeApi {
-    @GET("equipe.json")
+    @GET("equipe")
     suspend fun listarIntegrantes(): List<Integrante>
 }

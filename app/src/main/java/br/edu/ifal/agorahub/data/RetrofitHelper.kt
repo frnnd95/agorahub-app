@@ -7,7 +7,7 @@ import retrofit2.converter.moshi.MoshiConverterFactory
 object RetrofitHelper {
 
     private val client = Retrofit.Builder()
-        .baseUrl("https://raw.githubusercontent.com/frnnd95/agorahub-api/main/")
+        .baseUrl("https://fake-db-pi.vercel.app/dbfake/@l2s5L8npE64S/frnnd95/agorahub-api/")
         .addConverterFactory(MoshiConverterFactory.create())
         .build()
 
