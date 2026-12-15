@@ -34,6 +34,7 @@ Nas telas sem a barra, uma seta no topo volta para a tela anterior.
 - [Requisitos](docs/requisitos.md): o que o app faz no MVP, o que fica para a versão completa e as decisões do projeto.
 - [Iterações](docs/iteracoes.md): o que foi planejado e entregue em cada iteração.
 - [Guia de desenvolvimento](docs/guia-desenvolvimento.md): passo a passo para trabalhar numa issue.
+- [Padrões de projeto](docs/padroes-de-projeto.md): Singleton, Repository e MVVM no código do app, com diagramas.
 
 ## Como rodar o projeto
 
