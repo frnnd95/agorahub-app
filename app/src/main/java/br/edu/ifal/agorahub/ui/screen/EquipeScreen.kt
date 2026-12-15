@@ -17,6 +17,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -25,6 +26,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import coil.compose.AsyncImage
@@ -44,50 +46,52 @@ private fun EquipeConteudo(
     integrantes: List<Integrante>,
     modifier: Modifier = Modifier
 ) {
-    LazyColumn(modifier = modifier) {
-        item {
-            Text(
-                text = "Equipe ÁgoraHub",
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(16.dp)
-            )
-        }
-        item {
-            Text(
-                text = "O ÁgoraHub é um projeto das disciplinas de Projeto Integrador e Programação para Dispositivos Móveis do IFAL Arapiraca (2026.2).",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
-            )
-        }
-        if (carregando) {
+    Column(modifier = modifier.fillMaxSize()) {
+        Text(
+            text = "Equipe ÁgoraHub",
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier
+                .padding(16.dp)
+                .semantics { heading() }
+        )
+        LazyColumn(modifier = Modifier.weight(1f)) {
             item {
                 Text(
-                    text = "Carregando a equipe...",
+                    text = "O ÁgoraHub é um projeto das disciplinas de Projeto Integrador e Programação para Dispositivos Móveis do IFAL Arapiraca (2026.2).",
                     style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(16.dp)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
                 )
             }
-        } else if (falhou) {
-            item {
-                Text(
-                    text = "Não foi possível carregar a equipe. Confira a conexão com a internet.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(16.dp)
-                )
+            if (carregando) {
+                item {
+                    Text(
+                        text = "Carregando a equipe...",
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            } else if (falhou) {
+                item {
+                    Text(
+                        text = "Não foi possível carregar a equipe. Confira a conexão com a internet.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            } else if (integrantes.isEmpty()) {
+                item {
+                    Text(
+                        text = "Nenhum integrante cadastrado.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
             }
-        } else if (integrantes.isEmpty()) {
-            item {
-                Text(
-                    text = "Nenhum integrante cadastrado.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(16.dp)
-                )
+            items(integrantes) { integrante ->
+                ItemIntegrante(integrante)
             }
-        }
-        items(integrantes) { integrante ->
-            ItemIntegrante(integrante)
         }
     }
 }

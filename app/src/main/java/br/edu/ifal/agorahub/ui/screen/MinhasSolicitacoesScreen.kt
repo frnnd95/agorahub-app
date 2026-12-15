@@ -71,43 +71,45 @@ private fun MinhasSolicitacoesConteudo(
     titulos: Map<String, String>,
     modifier: Modifier = Modifier
 ) {
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item {
-            Text(
-                text = "Minhas solicitações",
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.semantics { heading() }
-            )
-        }
-        if (carregando) {
-            item {
-                Text(
-                    text = "Carregando as solicitações...",
-                    style = MaterialTheme.typography.bodyLarge
-                )
-            }
-        } else if (falhou) {
-            item {
-                Text(
-                    text = "Não foi possível carregar as solicitações. Confira a conexão com a internet.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.error
-                )
-            }
-        } else if (solicitacoes.isEmpty()) {
-            item {
-                Text(
-                    text = "Você ainda não enviou solicitações.",
-                    style = MaterialTheme.typography.bodyLarge
-                )
-            }
-        } else {
-            items(solicitacoes, key = { it.id }) { solicitacao ->
-                ItemMinhaSolicitacao(solicitacao, titulos[solicitacao.projeto])
+    Column(modifier = modifier.fillMaxSize()) {
+        Text(
+            text = "Minhas solicitações",
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier
+                .padding(start = 16.dp, top = 16.dp, end = 16.dp)
+                .semantics { heading() }
+        )
+        LazyColumn(
+            modifier = Modifier.weight(1f),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            if (carregando) {
+                item {
+                    Text(
+                        text = "Carregando as solicitações...",
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                }
+            } else if (falhou) {
+                item {
+                    Text(
+                        text = "Não foi possível carregar as solicitações. Confira a conexão com a internet.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            } else if (solicitacoes.isEmpty()) {
+                item {
+                    Text(
+                        text = "Você ainda não enviou solicitações.",
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                }
+            } else {
+                items(solicitacoes, key = { it.id }) { solicitacao ->
+                    ItemMinhaSolicitacao(solicitacao, titulos[solicitacao.projeto])
+                }
             }
         }
     }

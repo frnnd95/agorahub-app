@@ -29,12 +29,17 @@ import br.edu.ifal.agorahub.ui.components.CardProjeto
 import br.edu.ifal.agorahub.ui.theme.AgoraHubTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.material3.FilterChip
 import br.edu.ifal.agorahub.domain.CategoriaInteresse
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.layout.Column
+
 
 // D26: a tela só lê o estado do ViewModel; quem busca os projetos é o ProjetosViewModel
 @Composable
@@ -70,77 +75,79 @@ private fun ProjetosConteudo(
     } else {
         projetos.filter { escolhido in it.interesses }
     }
-    LazyColumn(modifier = modifier) {
-        item {
-            Text(
-                text = "Hub de Projetos",
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(16.dp)
-            )
-        }
-        item {
-            // RF13: abre o formulário de novo projeto
-            Button(
-                onClick = { navController.navigate("novo-projeto") },
-                modifier = Modifier.padding(horizontal = 16.dp)
-            ) {
-                Icon(imageVector = Icons.Default.Add, contentDescription = null)
-                Spacer(Modifier.size(8.dp))
-                Text("Novo projeto")
-            }
-        }
-        item {
-            // RF15: filtro por interesse
-            FiltroInteresse(
-                meusInteresses = meusInteresses,
-                categorias = categorias,
-                escolhido = escolhido,
-                aoEscolher = { escolhido = it },
-                modifier = Modifier.padding(vertical = 8.dp)
-            )
-        }
-        if (carregando) {
+    Column(modifier = modifier.fillMaxSize()) {
+        Text(
+            text = "Hub de Projetos",
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier
+                .padding(16.dp)
+                .semantics { heading() }
+        )
+        LazyColumn(modifier = Modifier.weight(1f)) {
             item {
-                Text(
-                    text = "Carregando projetos...",
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(16.dp)
+                // RF13: abre o formulário de novo projeto
+                Button(
+                    onClick = { navController.navigate("novo-projeto") },
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                ) {
+                    Icon(imageVector = Icons.Default.Add, contentDescription = null)
+                    Spacer(Modifier.size(8.dp))
+                    Text("Novo projeto")
+                }
+            }
+            item {
+                // RF15: filtro por interesse
+                FiltroInteresse(
+                    meusInteresses = meusInteresses,
+                    categorias = categorias,
+                    escolhido = escolhido,
+                    aoEscolher = { escolhido = it },
+                    modifier = Modifier.padding(vertical = 8.dp)
                 )
             }
-        } else if (falhou) {
-            item {
-                Text(
-                    text = "Não foi possível carregar os projetos. Confira a conexão com a internet.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(16.dp)
+            if (carregando) {
+                item {
+                    Text(
+                        text = "Carregando projetos...",
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            } else if (falhou) {
+                item {
+                    Text(
+                        text = "Não foi possível carregar os projetos. Confira a conexão com a internet.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            } else if (projetos.isEmpty()) {
+                item {
+                    Text(
+                        text = "Nenhum projeto com vagas no momento.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            } else if (filtrados.isEmpty()) {
+                item {
+                    Text(
+                        text = "Nenhum projeto com esse interesse no momento.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            }
+            items(filtrados, key = { it.id }) { projeto ->
+                CardProjeto(
+                    projeto = projeto,
+                    nomeResponsavel = nomes[projeto.responsavel],
+                    seuProjeto = projeto.responsavel == meuUid,
+                    meusInteresses = meusInteresses,
+                    navController = navController
                 )
             }
-        } else if (projetos.isEmpty()) {
-            item {
-                Text(
-                    text = "Nenhum projeto com vagas no momento.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(16.dp)
-                )
-            }
-        } else if (filtrados.isEmpty()) {
-            item {
-                Text(
-                    text = "Nenhum projeto com esse interesse no momento.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(16.dp)
-                )
-            }
-        }
-        items(filtrados, key = { it.id }) { projeto ->
-            CardProjeto(
-                projeto = projeto,
-                nomeResponsavel = nomes[projeto.responsavel],
-                seuProjeto = projeto.responsavel == meuUid,
-                meusInteresses = meusInteresses,
-                navController = navController
-            )
         }
     }
 }

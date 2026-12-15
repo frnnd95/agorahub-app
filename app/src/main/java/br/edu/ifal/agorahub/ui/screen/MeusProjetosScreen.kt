@@ -31,6 +31,8 @@ import br.edu.ifal.agorahub.ui.components.Selo
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 
@@ -62,42 +64,44 @@ private fun MeusProjetosConteudo(
     navController: NavController,
     modifier: Modifier = Modifier
 ) {
-    LazyColumn(modifier = modifier.fillMaxSize()) {
-        item {
-            Text(
-                text = "Meus projetos",
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(16.dp)
-            )
-        }
-        if (carregando) {
-            item {
-                Text(
-                    text = "Carregando projetos...",
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(16.dp)
-                )
+    Column(modifier = modifier.fillMaxSize()) {
+        Text(
+            text = "Meus projetos",
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier
+                .padding(16.dp)
+                .semantics { heading() }
+        )
+        LazyColumn(modifier = Modifier.weight(1f)) {
+            if (carregando) {
+                item {
+                    Text(
+                        text = "Carregando projetos...",
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            } else if (falhou) {
+                item {
+                    Text(
+                        text = "Não foi possível carregar os projetos. Confira a conexão com a internet.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            } else if (projetos.isEmpty()) {
+                item {
+                    Text(
+                        text = "Você ainda não criou projetos.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
             }
-        } else if (falhou) {
-            item {
-                Text(
-                    text = "Não foi possível carregar os projetos. Confira a conexão com a internet.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(16.dp)
-                )
+            items(projetos, key = { it.id }) { projeto ->
+                ItemMeuProjeto(projeto, navController)
             }
-        } else if (projetos.isEmpty()) {
-            item {
-                Text(
-                    text = "Você ainda não criou projetos.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(16.dp)
-                )
-            }
-        }
-        items(projetos, key = { it.id }) { projeto ->
-            ItemMeuProjeto(projeto, navController)
         }
     }
 }

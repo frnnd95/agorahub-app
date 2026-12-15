@@ -19,16 +19,30 @@ import br.edu.ifal.agorahub.data.oportunidadesExemplo
 import br.edu.ifal.agorahub.domain.Oportunidade
 import java.time.LocalDate
 import androidx.compose.runtime.collectAsState
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 
 @Composable
-fun MuralScreen(navController: NavController, viewModel: MuralViewModel, modifier: Modifier = Modifier) {
+fun MuralScreen(
+    navController: NavController,
+    viewModel: MuralViewModel,
+    modifier: Modifier = Modifier
+) {
     val uiState by viewModel.uiState.collectAsState()
 
     // Relê o Mural sempre que a tela entra
     LaunchedEffect(Unit) {
         viewModel.carregar()
     }
-    MuralConteudo(uiState.carregando, uiState.falhou, uiState.oportunidades, navController, modifier)
+    MuralConteudo(
+        uiState.carregando,
+        uiState.falhou,
+        uiState.oportunidades,
+        navController,
+        modifier
+    )
 }
 
 @Composable
@@ -39,42 +53,44 @@ private fun MuralConteudo(
     navController: NavController,
     modifier: Modifier = Modifier
 ) {
-    LazyColumn(modifier = modifier) {
-        item {
-            Text(
-                text = "Mural de Oportunidades",
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(16.dp)
-            )
-        }
-        if (carregando) {
-            item {
-                Text(
-                    text = "Carregando oportunidades...",
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(16.dp)
-                )
+    Column(modifier = modifier.fillMaxSize()) {
+        Text(
+            text = "Mural de Oportunidades",
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier
+                .padding(16.dp)
+                .semantics { heading() }
+        )
+        LazyColumn(modifier = Modifier.weight(1f)) {
+            if (carregando) {
+                item {
+                    Text(
+                        text = "Carregando oportunidades...",
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            } else if (falhou) {
+                item {
+                    Text(
+                        text = "Não foi possível carregar as oportunidades. Confira a conexão com a internet.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            } else if (oportunidades.isEmpty()) {
+                item {
+                    Text(
+                        text = "Nenhuma oportunidade aberta no momento.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
             }
-        } else if (falhou) {
-            item {
-                Text(
-                    text = "Não foi possível carregar as oportunidades. Confira a conexão com a internet.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(16.dp)
-                )
+            items(oportunidades) { oportunidade ->
+                CardOportunidade(oportunidade, navController)
             }
-        } else if (oportunidades.isEmpty()) {
-            item {
-                Text(
-                    text = "Nenhuma oportunidade aberta no momento.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(16.dp)
-                )
-            }
-        }
-        items(oportunidades) { oportunidade ->
-            CardOportunidade(oportunidade, navController)
         }
     }
 }
