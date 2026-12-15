@@ -73,6 +73,8 @@ fun SolicitacoesRecebidasScreen(
     var recarregar by remember { mutableStateOf(0) }
     var filtro by remember { mutableStateOf(projeto) }
     val escopo = rememberCoroutineScope()
+    // #128: true enquanto o aceite grava; desliga o Aceitar
+    var aceitando by remember { mutableStateOf(false) }
 
     // Roda ao abrir e de novo sempre que "recarregar" muda
     LaunchedEffect(recarregar) {
@@ -119,27 +121,34 @@ fun SolicitacoesRecebidasScreen(
     }
     SolicitacoesRecebidasConteudo(
         carregando, falhou, solicitacoes, perfis, titulos, emails, falhasEmail, mensagem,
+        aceitando = aceitando,
         aoAceitar = { solicitacao ->
-            escopo.launch {
-                try {
-                    val projeto = ProjetoDados().buscarPorId(solicitacao.projeto)
-                    if (projeto == null) {
-                        mensagem = "Projeto não encontrado."
-                    } else if (projeto.vagasDisponiveis <= 0) {
-                        // RN25: sem vaga, não grava
-                        mensagem = "O projeto não tem vagas disponíveis."
-                    } else {
-                        val fechou = SolicitacaoDados().aceitar(solicitacao, projeto)
-                        mensagem = if (fechou) {
-                            "Vagas preenchidas: o projeto foi fechado e as demais solicitações foram recusadas automaticamente."
+            // Ignora o segundo toque enquanto o primeiro grava
+            if (!aceitando) {
+                aceitando = true
+                escopo.launch {
+                    try {
+                        val projeto = ProjetoDados().buscarPorId(solicitacao.projeto)
+                        if (projeto == null) {
+                            mensagem = "Projeto não encontrado."
+                        } else if (projeto.vagasDisponiveis <= 0) {
+                            // RN25: sem vaga, não grava
+                            mensagem = "O projeto não tem vagas disponíveis."
                         } else {
-                            null
+                            val fechou = SolicitacaoDados().aceitar(solicitacao, projeto)
+                            mensagem = if (fechou) {
+                                "Vagas preenchidas: o projeto foi fechado e as demais solicitações foram recusadas automaticamente."
+                            } else {
+                                null
+                            }
+                            recarregar++
                         }
-                        recarregar++
+                    } catch (e: Exception) {
+                        Log.e("SolicitacoesRecebidas", "Erro ao aceitar a solicitação", e)
+                        mensagem = "Não foi possível aceitar a solicitação. Confira a conexão com a internet."
                     }
-                } catch (e: Exception) {
-                    Log.e("SolicitacoesRecebidas", "Erro ao aceitar a solicitação", e)
-                    mensagem = "Não foi possível aceitar a solicitação. Confira a conexão com a internet."
+                    // Sucesso ou falha: religa o botão
+                    aceitando = false
                 }
             }
         },
@@ -190,6 +199,7 @@ private fun SolicitacoesRecebidasConteudo(
     emails: Map<String, String>,
     falhasEmail: Set<String>,
     mensagem: String?,
+    aceitando: Boolean,
     aoAceitar: (Solicitacao) -> Unit,
     aoRecusar: (String) -> Unit,
     aoRemover: (Solicitacao) -> Unit,
@@ -290,6 +300,7 @@ private fun SolicitacoesRecebidasConteudo(
                                 email = email,
                                 avisoEmail = avisoEmail,
                                 falhaEmail = solicitacao.id in falhasEmail,
+                                aceitando = aceitando,
                                 aoAceitar = { aoAceitar(solicitacao) },
                                 aoRecusar = { aoRecusar(solicitacao.id) },
                                 aoRemover = { paraRemover = solicitacao }
@@ -339,6 +350,7 @@ private fun ItemSolicitacao(
     email: String?,
     avisoEmail: String?,
     falhaEmail: Boolean,
+    aceitando: Boolean,
     aoAceitar: () -> Unit,
     aoRecusar: () -> Unit,
     aoRemover: () -> Unit
@@ -393,6 +405,7 @@ private fun ItemSolicitacao(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = aoAceitar,
+                    enabled = !aceitando,
                     modifier = Modifier
                         .heightIn(min = 48.dp)
                         .semantics { contentDescription = "Aceitar a solicitação de $nome" }
@@ -501,6 +514,7 @@ fun SolicitacoesRecebidasScreenPreview() {
             emails = mapOf("2" to "bruno.teste@exemplo.com"),
             falhasEmail = setOf(),
             mensagem = null,
+            aceitando = false,
             aoAceitar = {},
             aoRecusar = {},
             aoRemover = {},
