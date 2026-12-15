@@ -216,18 +216,18 @@ private fun SolicitacoesRecebidasConteudo(
     // RF24: a solicitação que espera a confirmação; null = sem confirmação aberta
     var paraRemover by remember { mutableStateOf<Solicitacao?>(null) }
     Column(modifier = modifier.fillMaxSize()) {
+        Text(
+            text = "Solicitações recebidas",
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier
+                .padding(start = 16.dp, top = 16.dp, end = 16.dp)
+                .semantics { heading() }
+        )
         LazyColumn(
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            item {
-                Text(
-                    text = "Solicitações recebidas",
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.semantics { heading() }
-                )
-            }
             if (filtro != null && !carregando && !falhou) {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -16,6 +16,8 @@ import androidx.compose.ui.unit.dp
 import br.edu.ifal.agorahub.ui.theme.AgoraHubTheme
 import br.edu.ifal.agorahub.domain.Pergunta
 import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 
 
 @Composable
@@ -39,7 +41,8 @@ private fun PerguntasConteudo(
     ) {
         Text(
             text = "Perguntas frequentes",
-            style = MaterialTheme.typography.titleLarge
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.semantics { heading() }
         )
         val lista = perguntas
         if (carregando) {

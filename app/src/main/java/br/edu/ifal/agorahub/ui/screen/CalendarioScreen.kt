@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -37,49 +38,52 @@ private fun CalendarioConteudo(
     eventos: List<EventoCalendario>?,
     modifier: Modifier = Modifier
 ) {
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item {
-            Text(
-                text = "Calendário acadêmico",
-                style = MaterialTheme.typography.titleLarge
-            )
-        }
-        item {
-            Text(
-                text = "Semestre 2026.2 · IFAL Campus Arapiraca",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        if (carregando) {
+    Column(modifier = modifier.fillMaxSize()) {
+        Text(
+            text = "Calendário acadêmico",
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier
+                .padding(start = 16.dp, top = 16.dp, end = 16.dp)
+                .semantics { heading() }
+        )
+        LazyColumn(
+            modifier = Modifier.weight(1f),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             item {
                 Text(
-                    text = "Carregando o calendário...",
-                    style = MaterialTheme.typography.bodyLarge
+                    text = "Semestre 2026.2 · IFAL Campus Arapiraca",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-        } else if (eventos == null) {
-            item {
-                Text(
-                    text = "Não foi possível carregar o calendário. Confira a conexão com a internet.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.error
-                )
-            }
-        } else if (eventos.isEmpty()) {
-            item {
-                Text(
-                    text = "Nenhuma data cadastrada no calendário.",
-                    style = MaterialTheme.typography.bodyLarge
-                )
-            }
-        } else {
-            items(eventos, key = { it.id }) { evento ->
-                ItemEvento(evento)
+            if (carregando) {
+                item {
+                    Text(
+                        text = "Carregando o calendário...",
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                }
+            } else if (eventos == null) {
+                item {
+                    Text(
+                        text = "Não foi possível carregar o calendário. Confira a conexão com a internet.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            } else if (eventos.isEmpty()) {
+                item {
+                    Text(
+                        text = "Nenhuma data cadastrada no calendário.",
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                }
+            } else {
+                items(eventos, key = { it.id }) { evento ->
+                    ItemEvento(evento)
+                }
             }
         }
     }
